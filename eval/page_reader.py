@@ -39,6 +39,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import grid_naming as G  # noqa: E402
 from cheap_names import headings  # noqa: E402
 
+from step2flat.lattice import segments  # noqa: E402
+
 from petey.locate.acroform import enumerate_widgets  # noqa: E402
 from petey.synth import boxes as B  # noqa: E402
 from petey.validate.field_add import clean_caption  # noqa: E402
@@ -234,6 +236,115 @@ def table_grid(t: dict, lines: list[dict], fby: dict) -> list[list[str]]:
     return out, n_between
 
 
+MAX_EMPTY = 0.4             # a ruled table's body cells: at most this share empty (40-form sample, 2026-10-17: data
+                            # tables 0-28% empty, a form's boxed layout 45-93%)
+SNAP = 3.0                  # pt: rules this close to one x (or y) are one rule; gaps this small along it are joined
+
+
+def _snap(segs: list[tuple], at: int) -> list[tuple]:
+    """Rules (lo, hi, at) on one axis: snapped to shared positions, collinear pieces joined."""
+    segs = sorted(segs, key=lambda s: s[at])
+    groups, out = [], []
+    for sg in segs:
+        if groups and sg[at] - groups[-1][-1][at] <= SNAP:
+            groups[-1].append(sg)
+        else:
+            groups.append([sg])
+    for g in groups:
+        pos = statistics.median(sg[at] for sg in g)
+        spans = sorted((sg[0], sg[1]) if at == 2 else (sg[1], sg[2]) for sg in g)
+        cur = list(spans[0])
+        for lo, hi in spans[1:]:
+            if lo <= cur[1] + SNAP:
+                cur[1] = max(cur[1], hi)
+            else:
+                out.append((cur[0], cur[1], pos))
+                cur = [lo, hi]
+        out.append((cur[0], cur[1], pos))
+    return out
+
+
+def ruled_tables(page, lines: list[dict]) -> list[dict]:
+    """Tables drawn with rules, as pdfplumber's (and pymupdf's) "lines" strategy finds them: the page's rules and box
+    sides (`lattice.segments`) snapped and joined; their crossings; cells = the smallest rectangles with crossings at
+    all four corners and rules along all four sides; cells sharing a corner are one table; each word goes in the cell
+    its centre is in. A lattice is a Table when it is 2+ by 2+ cells and at most MAX_EMPTY of its body cells are
+    empty; a form's boxed layout (captions over room to write) is left to the reading order. Field boxes are not used:
+    the finder marks a data table's empty cells as boxes."""
+    H, V = segments(page)
+    H = [h for h in _snap(H, 2) if h[1] - h[0] > SNAP]                     # (x0, x1, y)
+    V = [v for v in _snap([(v[1], v[2], v[0]) for v in V], 2) if v[1] - v[0] > SNAP]   # (y0, y1, x)
+    on_h = lambda y, a, b: any(abs(h[2] - y) <= 0.5 and h[0] - SNAP <= a and b <= h[1] + SNAP for h in H)
+    on_v = lambda x, a, b: any(abs(v[2] - x) <= 0.5 and v[0] - SNAP <= a and b <= v[1] + SNAP for v in V)
+    pts = {(v[2], h[2]) for h in H for v in V
+           if h[0] - SNAP <= v[2] <= h[1] + SNAP and v[0] - SNAP <= h[2] <= v[1] + SNAP}
+    xs_at, ys_at = collections.defaultdict(list), collections.defaultdict(list)
+    for x, y in pts:
+        xs_at[y].append(x)
+        ys_at[x].append(y)
+    cells = []
+    for x, y in pts:
+        found = None
+        for y2 in sorted(b for b in ys_at[x] if b > y + 1):
+            if not on_v(x, y, y2):
+                break
+            for x2 in sorted(a for a in xs_at[y] if a > x + 1):
+                if not on_h(y, x, x2):
+                    break
+                if (x2, y2) in pts and on_h(y2, x, x2) and on_v(x2, y, y2):
+                    found = (x, y, x2, y2)
+                    break
+            if found:
+                break
+        if found:
+            cells.append(found)
+    # tables: cells sharing a corner
+    parent = list(range(len(cells)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    corner = collections.defaultdict(list)
+    for i, c in enumerate(cells):
+        for k in ((c[0], c[1]), (c[2], c[1]), (c[0], c[3]), (c[2], c[3])):
+            corner[k].append(i)
+    for ids in corner.values():
+        for j in ids[1:]:
+            parent[find(j)] = find(ids[0])
+    groups = collections.defaultdict(list)
+    for i, c in enumerate(cells):
+        groups[find(i)].append(c)
+    out = []
+    for g in groups.values():
+        xs, ys = sorted({c[0] for c in g}), sorted({c[1] for c in g})
+        if len(xs) < 2 or len(ys) < 2:
+            continue
+        bbox = [min(c[0] for c in g), min(c[1] for c in g), max(c[2] for c in g), max(c[3] for c in g)]
+        text = {c: [] for c in g}
+        mine = set()
+        for j, ln in enumerate(lines):
+            if ln["rotated"] or not _inside(ln["bbox"], bbox, 1):
+                continue
+            for x0, x1, w in ln["words"]:
+                cx, cy = (x0 + x1) / 2, (ln["bbox"][1] + ln["bbox"][3]) / 2
+                c = next((c for c in g if c[0] <= cx <= c[2] and c[1] <= cy <= c[3]), None)
+                if c:
+                    text[c].append((ln["bbox"][1], x0, w))
+                    mine.add(j)
+        grid = [["" for _ in xs] for _ in ys]
+        for c, ws in text.items():
+            grid[ys.index(c[1])][xs.index(c[0])] = " ".join(t[2] for t in sorted(ws, key=lambda t: (round(t[0]), t[1])))
+        body = [c for row in grid[1:] for c in row]
+        if sum(not c for c in body) > MAX_EMPTY * len(body):
+            continue        # a form's boxed layout: room to write, not words in rows
+        out.append({"page": None, "bbox": [round(v, 2) for v in bbox], "rows": len(ys) - 1, "cols": len(xs),
+                    "headers": grid[0], "row_labels": [], "cells": [], "grid": grid[1:], "_mine": mine,
+                    "source": "rules"})
+    return out
+
+
 def _overlap_y(a, b) -> bool:
     return min(a[3], b[3]) - max(a[1], b[1]) > 0.4 * min(a[3] - a[1], b[3] - b[1])
 
@@ -393,6 +504,13 @@ def read(pdf: Path) -> dict:
             continue        # more lines between its rows than rows: boxes lined up across separate questions
         t["_mine"] = mine
         tables.append(t)
+    for i, pg in enumerate(doc):                    # tables drawn with rules, where no box grid already is one
+        for t in ruled_tables(pg, page_lines[i + 1]):
+            if any(o["page"] == i + 1 and _inside(o["bbox"], t["bbox"], 2) or _inside(t["bbox"], o["bbox"], 2)
+                   for o in tables if o["page"] == i + 1):
+                continue
+            t["page"] = i + 1
+            tables.append(t)
     in_table = {c["field"] for t in tables for c in t["cells"]}
 
     out_pages = []
