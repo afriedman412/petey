@@ -1,33 +1,25 @@
 """Page reader, a prototype (Andrew, 2026-10-17, on datalab's Indra OCR: "prototype something to do what Indra does
-with our existing code").
+with our existing code"; "we are only aiming to match what Indra does for this experiment").
 
-Indra turns a page into its text in reading order, a box around every line and block, block labels (heading, text,
-list, table, form, page header / footer) and markdown / JSON. On a clean digital PDF all of that is in the file:
-this reads it with code we already have, no model, and adds what Indra does not attempt, the fields:
+Indra's output, matched: per page, `lines` (box, text, conf), `blocks` (label, bbox, text) labelled Text /
+Section-Header / List-Group / Table / Form / Page-Header / Page-Footer, and markdown (headings as ##, tables as HTML,
+page headers and footers left out, blanks as printed). On a clean digital PDF all of it is in the file; read with code
+we have, no model:
 
-  * text lines: the PDF's own text layer (pymupdf), with size and weight;
-  * page headers / footers: lines in the top or bottom band that repeat on other pages (digits aside), or read as a
+  * text lines: the PDF's own text layer (pymupdf); conf is 1.0 (nothing is recognised);
+  * Page-Header / Page-Footer: lines in the top or bottom band that repeat on other pages (digits aside), or read as a
     form stamp (Page 2 of 4, Rev., OMB No., Cat. No.);
-  * headings: `cheap_names.headings` (bold, larger type, capitals, Section / Part);
-  * fields: the AcroForm widgets when the blank has them, else the finder's boxes (`boxes.find_boxes`), each with
-    its caption (`field_chain.candidate_captions`, nearest first), its section (`cheap_names.section_of`) and a kind
-    from the nearest caption's words (`cheap_kinds.by_words`); widgets sharing a path are one option group; plus a
-    run of underscores in the text that no field covers (the finder reads drawn lines, not printed underscores);
-  * tables: the grid finder (`grid_naming.grids`) on the fields' boxes, 2+ rows by 2+ columns, with column headers
-    (the lines just over each column) and row labels (`field_chain.row_header`);
-  * reading order: a recursive XY-cut over the lines, fields and tables, a column gutter first, then bands; leaves
-    join into blocks when one sits on the last one's row or just under it in its column. A block is "form" when it
-    holds fields, "list" when its rows start with list markers, else "text"; a heading alone on its row is its own
-    block (beside other words it stays inline, bold); sideways text is "margin".
+  * Section-Header: `cheap_names.headings` (bold, larger type, capitals, Section / Part), less the bold captions of
+    boxes in the page's usual type (ACORD: AGENCY, CARRIER);
+  * Table: the grid finder (`grid_naming.grids`) on the form's boxes (AcroForm widgets, else the finder's), runs of
+    one-letter boxes taken as one; a table's every line goes in a cell, its headers the lines just over its columns;
+  * reading order: a recursive XY-cut over the lines, boxes and tables, a column gutter first, then bands (columns
+    whose rows line up, with boxes, read a row at a time); leaves join into blocks when one sits on the last one's
+    row or just under it in its column. A block holding boxes is Form, one whose rows start with list markers
+    List-Group, else Text; a heading alone on its row is a Section-Header. Boxes are a layout signal only: they are
+    not in the output, as in Indra's.
 
-In the markdown a field sits between the words it sits between on the page, in place of the underscores it covers:
-[____ kind] to write in, [ ] to tick.
-
-Against Indra 0.3.2 on five forms (2026-10-17: W-9, W-3X, EP-3, Westfield sidewalk permit, Farmers Branch tradework
-affidavit): text kept 97.5-100% vs Indra's 92-99%; 0.015-0.07 s a page vs ~0.4 s (M1, 8 cores); Indra gives no
-fields, and on the flat EP-3 turns most of page 1 into one table.
-
-Writes runs/page_reader/<stem>/: read.json, read.md, and p<N>.png overlays (blocks outlined by label).
+Writes runs/page_reader/<stem>/: <stem>.jsonl (one page a line, Indra's keys), <stem>.md, p<N>.png overlays.
 
     PYTHONPATH=. venv/bin/python eval/page_reader.py <pdf> ...
 """
@@ -45,8 +37,7 @@ import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import grid_naming as G  # noqa: E402
-from cheap_kinds import by_words  # noqa: E402
-from cheap_names import headings, section_of  # noqa: E402
+from cheap_names import headings  # noqa: E402
 
 from petey.locate.acroform import enumerate_widgets  # noqa: E402
 from petey.synth import boxes as B  # noqa: E402
@@ -116,32 +107,6 @@ def combs(fields: list[dict]) -> list[dict]:
             f["paths"] = [x["path"] for x in run if x.get("path")]
             out.append(f)
     return sorted(out, key=lambda f: (f["page"], round(f["rect"][1] / 4), f["rect"][0]))
-
-
-def underline_fields(pages: list[list[dict]], fields: list[dict]) -> list[dict]:
-    """A run of underscores in the text that no field covers is a blank to write on (EP-3: "P-5 No.______",
-    "retained ______, (Surety)"): the finder reads drawn lines, not printed underscores."""
-    out = []
-    for i, lines in enumerate(pages):
-        mine = [f["rect"] for f in fields if f["page"] == i + 1]
-        for ln in lines:
-            if ln["rotated"]:
-                continue
-            for x0, x1, t in ln["words"]:
-                for m in UNDERLINE.finditer(t):
-                    w = (x1 - x0) / max(1, len(t))
-                    r = [x0 + m.start() * w, ln["bbox"][1], x0 + m.end() * w, ln["bbox"][3]]
-                    if any(_cover(r, f) for f in mine):
-                        continue
-                    out.append({"id": f"u{len(out) + 1}", "page": i + 1, "rect": [round(v, 2) for v in r],
-                                "type": "text", "source": "underline"})
-    return out
-
-
-def _cover(r, f) -> bool:
-    """A field's box over (most of) a stretch of underscores: across it, and on its line or just under it."""
-    xo = min(r[2], f[2]) - max(r[0], f[0])
-    return xo > 0.5 * min(r[2] - r[0], f[2] - f[0]) and f[1] <= r[3] + 4 and f[3] >= r[1] - 2
 
 
 def _inside(bb, box, pad=2.0) -> bool:
@@ -384,45 +349,14 @@ def merge_blocks(blocks: list[dict], lh: float) -> list[dict]:
                       "list" if sum(bool(LIST_MARK.match(r[0].get("text", ""))) for r in b["rows"])
                       >= max(2, len(b["rows"]) / 2) else "text")
         b["fields"] = [it["field"] for it in its if "field" in it]
-        b["lines"] = [_row_text(r) for r in b["rows"]]
+        b["lines"] = [t for t in (_row_text(r) for r in b["rows"]) if t]
         del b["rows"]
     return out
 
 
 def _row_text(row: list[dict]) -> str:
-    """A row's lines and fields left to right, each line's words kept together (two caption lines stacked in one cell
-    stay two phrases); a field inside a line's stretch goes between the words it sits between ("$[____] U.S."), in
-    place of the underscores it covers."""
-    texts = [it for it in row if "field" not in it]
-    fields = [it for it in row if "field" in it]
-    placed = collections.defaultdict(list)          # text item index -> fields spliced into it
-    loose = []
-    for f in fields:
-        x = f["bbox"][0]
-        host = next((k for k, it in enumerate(texts) if it["bbox"][0] < x < it["bbox"][2]), None)
-        (placed[host] if host is not None else loose).append(f)
-    boxes = [f["bbox"] for f in fields]
-    chunks = []                                     # (x, text)
-    for k, it in enumerate(texts):
-        toks = []
-        for x0, x1, t in it.get("words") or [[it["bbox"][0], it["bbox"][2], it["text"]]]:
-            if UNDERLINE.search(t) and any(min(x1, b[2]) - max(x0, b[0]) > 0 for b in boxes):
-                t = UNDERLINE.sub("", t)
-                if not t.strip():
-                    continue
-            toks.append((x0, t))
-        toks += [(f["bbox"][0], "{" + f["field"] + "}") for f in placed.get(k, [])]
-        body = " ".join(t for _, t in sorted(toks))
-        chunks.append((it["bbox"][0], "**" + body + "**" if it.get("heading") else body))
-    chunks += [(f["bbox"][0], "{" + f["field"] + "}") for f in loose]
-    return " ".join(t for _, t in sorted(chunks, key=lambda c: c[0]))
-
-
-def _field_md(f: dict) -> str:
-    if f["type"] in ("checkbox", "radio"):
-        return "[ ]"
-    k = f.get("kind")
-    return f"[____{' ' + k if k and k != 'text' else ''}]"
+    """A row's lines left to right, each line's words together; boxes are not written."""
+    return " ".join(it["text"] for it in row if "field" not in it)
 
 
 def read(pdf: Path) -> dict:
@@ -435,23 +369,13 @@ def read(pdf: Path) -> dict:
     head_keys = {(p, tuple(round(v) for v in bb)) for p, hs in heads.items() for bb, _ in hs}
     fields, source = fields_of(pdf)
     fields = combs(fields)
-    fields += underline_fields(pages, fields)
     page_lines = {i + 1: ls for i, ls in enumerate(pages)}
-    captions = set()            # (page, line text) of every field's nearest caption
+    captions = set()            # (page, line text) of every box's nearest caption
     for f in fields:
         pl = [(tuple(ln["bbox"]), ln["text"]) for ln in page_lines.get(f["page"], [])]
         raw = candidate_captions(f["rect"], pl)
         if raw:
             captions.add((f["page"], raw[0]))
-        cands = [c for c in (clean_caption(t) for t in raw) if c]
-        f["caption"] = cands[0] if cands else None
-        f["kind"] = by_words(cands[:1], f["type"] in ("checkbox", "radio"))   # the nearest caption only
-        f["section"] = section_of(f["rect"], heads.get(f["page"], []))
-    groups = collections.defaultdict(list)
-    for f in fields:
-        if f.get("path") and f["type"] in ("checkbox", "radio"):
-            groups[f["path"]].append(f["id"])
-    groups = {p: ids for p, ids in groups.items() if len(ids) > 1}
     fby = {f["id"]: f for f in fields}
     tables = []
     for t in tables_of(fields, page_lines):
@@ -470,7 +394,6 @@ def read(pdf: Path) -> dict:
         t["_mine"] = mine
         tables.append(t)
     in_table = {c["field"] for t in tables for c in t["cells"]}
-    t_fields = time.time() - t0
 
     out_pages = []
     for i, lines in enumerate(pages):
@@ -518,39 +441,62 @@ def read(pdf: Path) -> dict:
         t.pop("_mine", None)
     secs = time.time() - t0
     doc.close()
-    return {"pdf": str(pdf), "pages": out_pages, "fields": fields, "field_source": source,
-            "option_groups": groups, "tables": tables,
-            "timing": {"seconds": round(secs, 3), "per_page": round(secs / max(1, len(pages)), 3),
-                       "fields_and_tables": round(t_fields, 3)}}
+    return {"pdf": str(pdf), "pages": out_pages, "lines": pages, "fields": fields, "tables": tables,
+            "timing": {"seconds": round(secs, 3), "per_page": round(secs / max(1, len(pages)), 3)}}
 
 
-def markdown(r: dict) -> str:
-    fby = {f["id"]: f for f in r["fields"]}
+LABELS = {"heading": "Section-Header", "text": "Text", "list": "List-Group", "form": "Form", "table": "Table",
+          "page_header": "Page-Header", "page_footer": "Page-Footer", "margin": "Text"}
+
+
+def _cell(c: str) -> str:
+    return " ".join(re.sub(r"\{[fu]\d+\}", "", c).split())
+
+
+def page_markdown(p: dict, tables: list[dict]) -> str:
+    """Indra's markdown for one page: headings as ##, tables as HTML, page headers and footers left out."""
+    out = []
+    for b in p["blocks"]:
+        lab = b["label"]
+        if lab in ("page_header", "page_footer"):
+            continue
+        if lab == "heading":
+            out.append("## " + b["text"])
+        elif lab == "table":
+            t = tables[b["table"]]
+            labels = len(t["grid"][0]) > t["cols"] if t["grid"] else False
+            hdr = ([""] if labels else []) + [h or "" for h in t["headers"]]
+            rows = ["<tr>" + "".join(f"<th>{h}</th>" for h in hdr) + "</tr>"] if any(hdr) else []
+            rows += ["<tr>" + "".join(f"<td>{_cell(c)}</td>" for c in row) + "</tr>" for row in t["grid"]
+                     if any(_cell(c) for c in row)]
+            out.append("<table>\n" + "\n".join(rows) + "\n</table>")
+        elif lab == "form":
+            out.append("\n".join(b["lines"]))         # a line a row: captions are not one sentence
+        elif lab == "list":
+            out.append("\n".join(("- " + LIST_MARK.sub("", ln)) if LIST_MARK.match(ln) else "  " + ln
+                                 for ln in b["lines"]))
+        elif b.get("lines") or b.get("text"):
+            out.append(re.sub(r"-\s+(?=[a-z])", "", " ".join(b.get("lines") or [b["text"]])))
+    return "\n\n".join(x for x in out if x.strip())
+
+
+def indra_pages(pdf: Path, r: dict, pages: list[list[dict]]) -> list[dict]:
+    """One record a page in Indra's JSON shape (page from 0; boxes in PDF points, Indra's are pixels)."""
     out = []
     for p in r["pages"]:
-        out.append(f"<!-- page {p['page']} -->")
+        tables = [t for t in r["tables"] if t["page"] == p["page"]]
+        blocks = []
         for b in p["blocks"]:
-            lab = b["label"]
-            if lab in ("page_header", "page_footer", "margin"):
-                out.append(f"<!-- {lab}: {b['text']} -->")
-            elif lab == "heading":
-                out.append(f"## {b['text']}")
-            elif lab == "table":
-                t = r["tables"][[i for i, x in enumerate(r["tables"]) if x["page"] == p["page"]][b["table"]]]
-                fill = lambda x: re.sub(r"\{([fu]\d+)\}", lambda m: _field_md(fby[m.group(1)]), x).replace("|", "/")
-                labels = len(t["grid"][0]) > t["cols"] if t["grid"] else False
-                hdr = ([""] if labels else []) + [h or f"col {k + 1}" for k, h in enumerate(t["headers"])]
-                out.append("| " + " | ".join(hdr) + " |")
-                out.append("|" + "---|" * len(hdr))
-                out += ["| " + " | ".join(fill(c) for c in row) + " |" for row in t["grid"]]
-            elif lab == "form":
-                out += [re.sub(r"\{([fu]\d+)\}", lambda m: _field_md(fby[m.group(1)]), ln) + "  " for ln in b["lines"]]
-            elif lab == "list":
-                out += [("- " + LIST_MARK.sub("", ln)) if LIST_MARK.match(ln) else "  " + ln for ln in b["lines"]]
+            if b["label"] == "table":
+                text = "\n".join(" | ".join(_cell(c) for c in row) for row in tables[b["table"]]["grid"])
             else:
-                out.append(re.sub(r"-\s+(?=[a-z])", "", " ".join(b["lines"])))
-            out.append("")
-    return "\n".join(out)
+                text = "\n".join(b.get("lines") or [b.get("text", "")])
+            blocks.append({"label": LABELS[b["label"]], "bbox": b["bbox"], "text": text})
+        out.append({"file": str(pdf), "page": p["page"] - 1, "source": "text", "rotation": 0,
+                    "lines": [{"box": ln["bbox"], "text": ln["text"], "conf": 1.0} for ln in pages[p["page"] - 1]],
+                    "blocks": blocks, "markdown": page_markdown(p, tables),
+                    "timings": {"total_ms": round(r["timing"]["per_page"] * 1000, 1)}})
+    return out
 
 
 COLOURS = {"heading": (0.8, 0.1, 0.1), "text": (0.2, 0.4, 0.9), "list": (0.1, 0.6, 0.6), "form": (0.1, 0.6, 0.1),
@@ -577,14 +523,16 @@ def main() -> int:
     for a in sys.argv[1:]:
         pdf = Path(a)
         r = read(pdf)
-        out = OUT / re.sub(r"[^A-Za-z0-9_.-]+", "_", pdf.stem)
+        recs = indra_pages(pdf, r, r["lines"])
+        stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", pdf.stem)
+        out = OUT / stem
         out.mkdir(parents=True, exist_ok=True)
-        (out / "read.json").write_text(json.dumps(r, indent=1, ensure_ascii=False), encoding="utf-8")
-        (out / "read.md").write_text(markdown(r), encoding="utf-8")
+        (out / f"{stem}.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in recs),
+                                           encoding="utf-8")
+        (out / f"{stem}.md").write_text("\n\n".join(x["markdown"] for x in recs) + "\n", encoding="utf-8")
         overlays(pdf, r, out)
-        labs = collections.Counter(b["label"] for p in r["pages"] for b in p["blocks"])
-        print(f"{pdf.name}: {len(r['pages'])} pages, {len(r['fields'])} fields ({r['field_source']}), "
-              f"{len(r['tables'])} tables, blocks {dict(labs)}; {r['timing']['per_page']} s/page -> {out}")
+        labs = collections.Counter(b["label"] for x in recs for b in x["blocks"])
+        print(f"{pdf.name}: {len(recs)} pages, blocks {dict(labs)}; {r['timing']['per_page']} s/page -> {out}")
     return 0
 
 
