@@ -81,6 +81,41 @@ def text_lines(page) -> list[dict]:
 
 
 UNDERLINE = re.compile(r"_{4,}")
+COMB_W = 24.0               # pt: a box this narrow or less, in a run of 3+ touching boxes, holds one letter
+
+
+def combs(fields: list[dict]) -> list[dict]:
+    """A run of one-letter boxes (VA 21-4142a's name and SSN, an IRS EIN) as one field with its boxes as `parts`:
+    three or more text boxes on one line, of one width up to COMB_W, a few points apart at most. Otherwise each
+    letter is a field and a row of them reads as a table."""
+    out, by_line = [], collections.defaultdict(list)
+    for f in fields:
+        r = f["rect"]
+        if f["type"] == "text" and r[2] - r[0] <= COMB_W:
+            by_line[(f["page"], round(r[1]), round(r[3]))].append(f)
+        else:
+            out.append(f)
+    for key, fs in by_line.items():
+        fs.sort(key=lambda f: f["rect"][0])
+        runs = [[fs[0]]]
+        for a, b in zip(fs, fs[1:]):
+            wa, wb = a["rect"][2] - a["rect"][0], b["rect"][2] - b["rect"][0]
+            if -1 <= b["rect"][0] - a["rect"][2] <= 4 and abs(wa - wb) <= 2:
+                runs[-1].append(b)
+            else:
+                runs.append([b])
+        for run in runs:
+            if len(run) < 3:
+                out += run
+                continue
+            f = dict(run[0])
+            f["rect"] = [run[0]["rect"][0], min(x["rect"][1] for x in run), run[-1]["rect"][2],
+                         max(x["rect"][3] for x in run)]
+            f["parts"] = [x["id"] for x in run]
+            f.pop("path", None)
+            f["paths"] = [x["path"] for x in run if x.get("path")]
+            out.append(f)
+    return sorted(out, key=lambda f: (f["page"], round(f["rect"][1] / 4), f["rect"][0]))
 
 
 def underline_fields(pages: list[list[dict]], fields: list[dict]) -> list[dict]:
@@ -182,6 +217,58 @@ def _column_head(rect, table_top: float, pl) -> str | None:
 HEAD_PT = 36.0
 
 
+def table_grid(t: dict, lines: list[dict], fby: dict) -> list[list[str]]:
+    """The table as rows of cell texts (fields as {id}): every line the table holds goes in a cell, so nothing printed
+    inside it is lost (row descriptions, a caption inside a cell). A line in a row's band goes to the column at or to
+    the right of it (labels precede their box), or to the row label left of the table; a line between rows is a row
+    of its own; a line over the first row is a header (already in `headers`). Also: how many lines sit between rows."""
+    cols = {}
+    for c in t["cells"]:
+        r = fby[c["field"]]["rect"]
+        lo, hi = cols.get(c["col"], (r[0], r[2]))
+        cols[c["col"]] = (min(lo, r[0]), max(hi, r[2]))
+    bands = {}
+    for c in t["cells"]:
+        r = fby[c["field"]]["rect"]
+        lo, hi = bands.get(c["row"], (r[1], r[3]))
+        bands[c["row"]] = (min(lo, r[1]), max(hi, r[3]))
+    ncol = t["cols"]
+    rows = {k: {"y": bands[k][0], "label": [], "cells": [[] for _ in range(ncol)]} for k in bands}
+    for c in t["cells"]:
+        r = fby[c["field"]]["rect"]
+        rows[c["row"]]["cells"][c["col"]].append((1, r[0], "{" + c["field"] + "}"))
+    extra = []
+    for ln in lines:
+        bb = ln["bbox"]
+        cy, cx = (bb[1] + bb[3]) / 2, (bb[0] + bb[2]) / 2
+        if bb[3] <= t["bbox"][1] + 2:
+            continue                                            # a header
+        k = next((k for k, (lo, hi) in bands.items() if lo - 2 <= cy <= hi + 2), None)
+        if k is None:
+            extra.append({"y": bb[1], "text": ln["text"]})
+            continue
+        if bb[2] <= t["bbox"][0] + 2:
+            rows[k]["label"].append(ln["text"])
+            continue
+        col = next((j for j in sorted(cols) if cols[j][1] >= cx), max(cols))
+        top = min((fby[c["field"]]["rect"][1] for c in t["cells"] if c["row"] == k and c["col"] == col), default=bb[1])
+        rows[k]["cells"][col].append((0 if cy < top else 1, bb[0], ln["text"]))
+    extra.sort(key=lambda e: e["y"])
+    labels = any(r["label"] for r in rows.values()) or any(t["row_labels"])
+    out = []
+    for k in sorted(rows, key=lambda k: rows[k]["y"]):
+        r = rows[k]
+        while extra and extra[0]["y"] < r["y"]:
+            e = extra.pop(0)
+            out.append([e["text"]] + [""] * (ncol - (0 if labels else 1)))
+        lab = " ".join(r["label"]) or (t["row_labels"][k] if k < len(t["row_labels"]) else None) or ""
+        out.append(([lab] if labels else []) + [" ".join(x[2] for x in sorted(c)) for c in r["cells"]])
+    n_between = len(extra) + sum(1 for row in out if row[0] and not any(row[1:]))
+    for e in extra:
+        out.append([e["text"]] + [""] * (ncol - (0 if labels else 1)))
+    return out, n_between
+
+
 def _overlap_y(a, b) -> bool:
     return min(a[3], b[3]) - max(a[1], b[1]) > 0.4 * min(a[3] - a[1], b[3] - b[1])
 
@@ -202,24 +289,37 @@ def _gaps(items: list[dict], axis: int, gap: float) -> list[list[dict]]:
     return out
 
 
+def _aligned(cols: list[list[dict]]) -> bool:
+    """Columns whose lines sit on the same rows (From: | mm | dd | yyyy, then To: ...): read across, a row at a time."""
+    bands = [[(min(i["bbox"][1] for i in b) + max(i["bbox"][3] for i in b)) / 2 for b in _gaps(c, 1, GAP_Y)]
+             for c in cols]
+    return len(bands[0]) >= 2 and all(len(b) == len(bands[0]) for b in bands) and \
+        all(abs(a - b) <= 4 for col in bands[1:] for a, b in zip(bands[0], col))
+
+
 def xy_cut(items: list[dict]) -> list[list[dict]]:
     """Recursive XY-cut: a region splits at a column gutter first (so columns read top to bottom before the next),
-    else into bands at horizontal gaps; a region neither splits is a leaf. Leaves come back in reading order."""
+    else into bands at horizontal gaps; a region neither splits is a leaf. Leaves come back in reading order. A
+    region of fields whose columns sit on the same rows is read a row at a time instead."""
     if len(items) <= 1:
         return [items] if items else []
     cols = _gaps(items, 0, GAP_X)
-    if len(cols) > 1:
-        return [leaf for c in cols for leaf in xy_cut(c)]
     bands = _gaps(items, 1, GAP_Y)
+    if len(cols) > 1 and not (len(bands) > 1 and any("field" in it for it in items) and _aligned(cols)):
+        return [leaf for c in cols for leaf in xy_cut(c)]
     if len(bands) > 1:
         return [leaf for b in bands for leaf in xy_cut(b)]
     return [sorted(items, key=lambda it: (it["bbox"][1], it["bbox"][0]))]
 
 
+TALL = 30.0                 # pt: a box taller than this (a stamp area, a comments box) does not tie rows together
+
+
 def _rows(items: list[dict]) -> list[list[dict]]:
     rows = []
     for it in sorted(items, key=lambda x: (x["bbox"][1], x["bbox"][0])):
-        if rows and any(_overlap_y(o["bbox"], it["bbox"]) for o in rows[-1]):
+        tall = lambda x: x["bbox"][3] - x["bbox"][1] > TALL
+        if rows and not tall(it) and any(_overlap_y(o["bbox"], it["bbox"]) for o in rows[-1] if not tall(o)):
             rows[-1].append(it)
         else:
             rows.append([it])
@@ -290,32 +390,32 @@ def merge_blocks(blocks: list[dict], lh: float) -> list[dict]:
 
 
 def _row_text(row: list[dict]) -> str:
-    """A row's words and fields left to right: a field between the words it sits between ("$[____] U.S."), in place
-    of the underscores it covers."""
-    boxes = [it["bbox"] for it in row if "field" in it]
-    toks = []                       # (x, text, heading)
-    for it in row:
-        if "field" in it:
-            toks.append((it["bbox"][0], "{" + it["field"] + "}", False))
-            continue
+    """A row's lines and fields left to right, each line's words kept together (two caption lines stacked in one cell
+    stay two phrases); a field inside a line's stretch goes between the words it sits between ("$[____] U.S."), in
+    place of the underscores it covers."""
+    texts = [it for it in row if "field" not in it]
+    fields = [it for it in row if "field" in it]
+    placed = collections.defaultdict(list)          # text item index -> fields spliced into it
+    loose = []
+    for f in fields:
+        x = f["bbox"][0]
+        host = next((k for k, it in enumerate(texts) if it["bbox"][0] < x < it["bbox"][2]), None)
+        (placed[host] if host is not None else loose).append(f)
+    boxes = [f["bbox"] for f in fields]
+    chunks = []                                     # (x, text)
+    for k, it in enumerate(texts):
+        toks = []
         for x0, x1, t in it.get("words") or [[it["bbox"][0], it["bbox"][2], it["text"]]]:
-            if UNDERLINE.search(t) and any(min(x1, f[2]) - max(x0, f[0]) > 0 for f in boxes):
+            if UNDERLINE.search(t) and any(min(x1, b[2]) - max(x0, b[0]) > 0 for b in boxes):
                 t = UNDERLINE.sub("", t)
                 if not t.strip():
                     continue
-            toks.append((x0, t, bool(it.get("heading"))))
-    toks.sort(key=lambda x: x[0])
-    out, bold = [], False
-    for _, t, hd in toks:
-        if hd and not bold:
-            t = "**" + t
-        if bold and not hd:
-            out[-1] += "**"
-        bold = hd
-        out.append(t)
-    if bold:
-        out[-1] += "**"
-    return " ".join(out)
+            toks.append((x0, t))
+        toks += [(f["bbox"][0], "{" + f["field"] + "}") for f in placed.get(k, [])]
+        body = " ".join(t for _, t in sorted(toks))
+        chunks.append((it["bbox"][0], "**" + body + "**" if it.get("heading") else body))
+    chunks += [(f["bbox"][0], "{" + f["field"] + "}") for f in loose]
+    return " ".join(t for _, t in sorted(chunks, key=lambda c: c[0]))
 
 
 def _field_md(f: dict) -> str:
@@ -334,6 +434,7 @@ def read(pdf: Path) -> dict:
     heads = headings(pdf)
     head_keys = {(p, tuple(round(v) for v in bb)) for p, hs in heads.items() for bb, _ in hs}
     fields, source = fields_of(pdf)
+    fields = combs(fields)
     fields += underline_fields(pages, fields)
     page_lines = {i + 1: ls for i, ls in enumerate(pages)}
     captions = set()            # (page, line text) of every field's nearest caption
@@ -351,7 +452,23 @@ def read(pdf: Path) -> dict:
         if f.get("path") and f["type"] in ("checkbox", "radio"):
             groups[f["path"]].append(f["id"])
     groups = {p: ids for p, ids in groups.items() if len(ids) > 1}
-    tables = tables_of(fields, page_lines)
+    fby = {f["id"]: f for f in fields}
+    tables = []
+    for t in tables_of(fields, page_lines):
+        lines = page_lines[t["page"]]
+        hdr = [h for h in t["headers"] if h]
+        labels = {x for x in t["row_labels"] if x}
+        # the table's own words: inside its box, a column header just over it, or a row label just left of it
+        grab = [t["bbox"][0] - 4, t["bbox"][1] - 40, t["bbox"][2] + 4, t["bbox"][3] + 2]
+        mine = {j for j, ln in enumerate(lines) if not ln["rotated"] and (
+                (_inside(ln["bbox"], grab, 0) and (_inside(ln["bbox"], t["bbox"], 2) or clean_caption(ln["text"]) in hdr))
+                or (ln["bbox"][2] <= t["bbox"][0] + 2 and t["bbox"][1] - 2 <= ln["bbox"][1] <= t["bbox"][3]
+                    and clean_caption(ln["text"]) in labels))}
+        t["grid"], between = table_grid(t, [lines[j] for j in mine], fby)
+        if between > t["rows"] / 2:
+            continue        # more lines between its rows than rows: boxes lined up across separate questions
+        t["_mine"] = mine
+        tables.append(t)
     in_table = {c["field"] for t in tables for c in t["cells"]}
     t_fields = time.time() - t0
 
@@ -362,15 +479,8 @@ def read(pdf: Path) -> dict:
         items, margin, furn_blocks = [], [], []
         used = set()
         for k, t in enumerate(ptables):
-            hdr = [h for h in t["headers"] if h]
-            # the table's own words: inside its box, or a column header just over it
-            grab = [t["bbox"][0] - 4, t["bbox"][1] - 40, t["bbox"][2] + 4, t["bbox"][3] + 2]
-            mine = {j for j, ln in enumerate(lines) if _inside(ln["bbox"], grab, 0)
-                    and (_inside(ln["bbox"], t["bbox"], 2) or clean_caption(ln["text"]) in hdr)}
-            used |= mine
-            bb = [min([t["bbox"][0]] + [lines[j]["bbox"][0] for j in mine]),
-                  min([t["bbox"][1]] + [lines[j]["bbox"][1] for j in mine]), t["bbox"][2], t["bbox"][3]]
-            items.append({"bbox": bb, "table": k})
+            used |= t["_mine"]
+            items.append({"bbox": _box([lines[j] for j in t["_mine"]] + [{"bbox": t["bbox"]}]), "table": k})
         med = statistics.median([ln["size"] for ln in lines]) if lines else 0
         for j, ln in enumerate(lines):
             if j in used:
@@ -404,6 +514,8 @@ def read(pdf: Path) -> dict:
             b["order"] = k + 1
             b["bbox"] = [round(v, 2) for v in b["bbox"]]
         out_pages.append({"page": pno, "width": pw, "height": ph, "blocks": blocks})
+    for t in tables:
+        t.pop("_mine", None)
     secs = time.time() - t0
     doc.close()
     return {"pdf": str(pdf), "pages": out_pages, "fields": fields, "field_source": source,
@@ -425,15 +537,12 @@ def markdown(r: dict) -> str:
                 out.append(f"## {b['text']}")
             elif lab == "table":
                 t = r["tables"][[i for i, x in enumerate(r["tables"]) if x["page"] == p["page"]][b["table"]]]
-                grid = [["" for _ in range(t["cols"])] for _ in range(t["rows"])]
-                for c in t["cells"]:
-                    grid[c["row"]][c["col"]] = _field_md(fby[c["field"]])
-                labels = any(t["row_labels"])
+                fill = lambda x: re.sub(r"\{([fu]\d+)\}", lambda m: _field_md(fby[m.group(1)]), x).replace("|", "/")
+                labels = len(t["grid"][0]) > t["cols"] if t["grid"] else False
                 hdr = ([""] if labels else []) + [h or f"col {k + 1}" for k, h in enumerate(t["headers"])]
                 out.append("| " + " | ".join(hdr) + " |")
                 out.append("|" + "---|" * len(hdr))
-                for k, row in enumerate(grid):
-                    out.append("| " + " | ".join(([t["row_labels"][k] or ""] if labels else []) + row) + " |")
+                out += ["| " + " | ".join(fill(c) for c in row) + " |" for row in t["grid"]]
             elif lab == "form":
                 out += [re.sub(r"\{([fu]\d+)\}", lambda m: _field_md(fby[m.group(1)]), ln) + "  " for ln in b["lines"]]
             elif lab == "list":
