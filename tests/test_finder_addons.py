@@ -136,3 +136,60 @@ def test_a_run_of_close_squares_is_a_comb_but_a_touching_pair_is_two_checkboxes(
         p.draw_rect((x, 300, x + 17, 317), color=(0, 0, 0), width=0.5)
     got = FA.square_rects(p)
     assert sorted((round(r.y0), round(r.x0)) for r in got) == [(200, 100), (200, 107), (300, 100), (300, 122), (300, 144)]
+
+
+# minor 5 (2026-11-05)
+
+def test_spaced_underscore_template_printed_one_span_a_character():
+    # nov3__pb_225ba4d2b260 p4 prints "_ _ /_ _/_ _ _ _" with each piece its own span
+    p = _page()
+    x = 300
+    for piece in "_ _ /_ _/_ _ _ _".split(" "):
+        p.insert_text((x, 200), piece, fontname="helv", fontsize=10)
+        x += pymupdf.get_text_length(piece, fontname="helv", fontsize=10) + 3
+    got = sorted(FA.underline_rects(p), key=lambda r: r.x0)
+    assert len(got) == 3                                                    # month, day, year: a slash ends a piece
+    assert round(got[0].x0) == 300 and got[-1].x1 > x - 10
+    assert all(a.x1 < b.x0 for a, b in zip(got, got[1:]))
+
+
+def test_phone_pieces_stay_apart_so_one_the_finder_has_does_not_hide_the_rest(tmp_path):
+    # bm__mu_02da0d39549a p3: "_____-_____-___________" with the finder already holding the last part
+    p = _page()
+    p.insert_text((182, 117), "_____-_____-___________", fontname="helv", fontsize=10)
+    got = sorted(FA.underline_rects(p), key=lambda r: r.x0)
+    assert len(got) == 3
+
+
+def test_a_word_between_underscores_ends_the_run():
+    p = _page()
+    p.insert_text((100, 300), "_ _ Name _ _", fontname="helv", fontsize=10)
+    assert FA.underline_rects(p) == []
+
+
+def test_template_words_still_split_a_drawn_rule_under_them():
+    p = _page()
+    p.insert_text((72, 198), "Date", fontname="helv", fontsize=10)
+    p.insert_text((300, 198), "_ _/_ _/_ _", fontname="helv", fontsize=10)
+    p.draw_line((60, 200), (500, 200), color=(0, 0, 0), width=0.5)
+    got = sorted(FA.underline_rects(p), key=lambda r: r.x0)
+    assert any(r.x1 < 300 for r in got)                                     # the band left of the date stays apart
+    assert not any(r.x0 < 290 and r.x1 > 310 for r in got)
+
+
+def test_white_cells_between_tinted_cells_of_one_column():
+    # lib__f990ez p3: Yes / No columns drawn as shaded rows, nothing down the table's right edge
+    p = _page()
+    for x0, x1 in ((511, 533), (533, 554), (554, 576)):
+        for y0, y1 in ((84, 96), (108, 132)):
+            p.draw_rect((x0, y0, x1, y1), color=None, fill=(0.85, 0.85, 0.85))
+    got = sorted((round(r.x0), round(r.y0), round(r.x1), round(r.y1)) for r in FA.gap_cell_rects(p))
+    assert got == [(511, 96, 533, 108), (533, 96, 554, 108), (554, 96, 576, 108)]
+
+
+def test_a_gap_with_a_word_in_it_is_a_label_cell():
+    p = _page()
+    for y0, y1 in ((84, 96), (108, 132)):
+        p.draw_rect((100, y0, 200, y1), color=None, fill=(0.85, 0.85, 0.85))
+    p.insert_text((110, 105), "Total", fontname="helv", fontsize=9)
+    assert FA.gap_cell_rects(p) == []
