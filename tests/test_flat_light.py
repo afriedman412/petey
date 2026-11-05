@@ -1,16 +1,21 @@
 """The light flat path and the corpus collection for the flat-structure benchmark (2026-10-26): publisher groups kept
 apart when joins are added, the fetcher's sector and rehosted-government rules, and widget boxes for staging."""
-import sys
 from pathlib import Path
 
 import pymupdf
+import pytest
+
+import flat_light as FL
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "acquisition"))
 
-import flat_light as FL  # noqa: E402
-import safedocs_fetch as SF  # noqa: E402
-import safedocs_stage as SS  # noqa: E402
+# The form sourcer's tests are disabled (Andrew, 2026-11-05: the form sourcer is not a priority). They test
+# acquisition/safedocs_fetch.py and safedocs_stage.py, which live in acquisition/, git-ignored as Andrew's own notes
+# and scripts. Importing them at the top of this file made the whole file fail wherever acquisition/ is missing (a
+# fresh clone, a worktree), the light path's own tests with it. To turn them back on: drop the SOURCER mark from
+# each and import the module inside the test (sys.path.insert(0, str(ROOT / "acquisition"))).
+SOURCER = pytest.mark.skip(reason="form sourcer (git-ignored acquisition/) tests disabled 2026-11-05: not a priority")
+SF = SS = None          # safedocs_fetch / safedocs_stage, not imported while their tests are disabled
 
 
 def test_publisher_groups_never_merge():
@@ -32,18 +37,21 @@ def test_loose_box_cannot_bridge_two_publisher_groups():
     assert sorted(map(sorted, got)) == [["f1", "f2", "f3"], ["f4", "f5"]]
 
 
+@SOURCER
 def test_sector_from_the_url_path_not_the_host():
     assert SF.sector_of("https://example.com/forms/new-patient-intake.pdf") == "health"
     assert SF.sector_of("https://healthclinic.com/files/a1.pdf") is None         # the host's words do not count
     assert SF.sector_of("https://x.org/docs/employment-application.pdf") == "employment"
 
 
+@SOURCER
 def test_rehosted_government_forms_by_url():
     assert SF.GOV_URL.search("https://acme.com/hr/fw9.pdf")
     assert SF.GOV_URL.search("https://acme.com/hr/I-9_form.pdf")
     assert not SF.GOV_URL.search("https://acme.com/hr/review-form.pdf")
 
 
+@SOURCER
 def test_zip_url_is_arithmetic():
     assert SF.zip_url("0000123.pdf").endswith("/zipfiles/0000-0999/0000.zip")
     assert SF.zip_url("1659642.pdf").endswith("/zipfiles/1000-1999/1659.zip")
@@ -59,6 +67,7 @@ def _add(page, kind, name, rect):
     page.add_widget(w)
 
 
+@SOURCER
 def test_widget_boxes_skip_buttons_and_keep_radio_groups(tmp_path):
     doc = pymupdf.open()
     pg = doc.new_page(width=600, height=400)
@@ -75,6 +84,7 @@ def test_widget_boxes_skip_buttons_and_keep_radio_groups(tmp_path):
     assert groups == [{"f2", "f3"}]
 
 
+@SOURCER
 def test_a_publisher_group_stays_on_its_page(tmp_path):
     # ATF Form 4 (2026-10-31): three copies of a page name each box the same; Q1's Yes on every copy was one group
     doc = pymupdf.open()
@@ -105,6 +115,7 @@ def test_a_checkbox_on_a_text_box_is_not_merged():
     assert FL.collapse_stacked(bp) == [] and len(bp["fields"]) == 2
 
 
+@SOURCER
 def test_stacked_widgets_left_out_at_staging(tmp_path):
     # 2026-10-27, handoff item 4: staging collapses two widgets of one kind on one printed box, and logs the one left out
     doc = pymupdf.open()
@@ -120,6 +131,7 @@ def test_stacked_widgets_left_out_at_staging(tmp_path):
     assert [d["widget_name"] for d in dropped] == ["employer_copy"]
 
 
+@SOURCER
 def test_government_hosts_and_tiers():
     # Andrew, 2026-10-27: "more government forms from a variety of sources"; school districts stay out
     import safedocs_candidates as SC
@@ -133,6 +145,7 @@ def test_government_hosts_and_tiers():
     assert not SF.LIBRARY_HOSTS.search("www.cdtfa.ca.gov")
 
 
+@SOURCER
 def test_signature_widgets_are_text_fields(tmp_path):
     # 2026-10-28: signatures count as text (the benchmark's kinds); staging had left them out with the buttons
     doc = pymupdf.open()
