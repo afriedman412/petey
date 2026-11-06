@@ -41,7 +41,7 @@ import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from benchmark_score import IOU, match  # noqa: E402
+from petey_dataset.benchmark.score import IOU, match  # noqa: E402
 
 from petey.paths import RUNS  # noqa: E402
 
