@@ -4,8 +4,10 @@ Petey extracts data from filled PDF forms: tax, DMV, immigration, insurance, cou
 each form it keeps a **blueprint** (`.bpt`, YAML; spec in `BPT SPEC v1.1.md`) that gives every field's location,
 name, type and validation. Once a form has a blueprint, any filled copy of it can be read with no model at all.
 
-This repo is the rebuild of Petey (the successor to the `petey` package, 0.5.1 on PyPI). It holds the extractor,
-the code that builds and checks blueprints, and the blueprint library. The aim is to run fully offline; extraction
+This repo is the rebuild of Petey (the successor to the `petey` package, 0.5.1 on PyPI): the extractor and the code
+that builds and checks blueprints. Since 2026-11-05 it is one of three repos: the dataset (blueprints, review
+records, the benchmark key and its runner) is `petey-dataset`, and the review page is `petey-review`; both sit
+beside this one and share its venv (`pip install -e ../petey-dataset -e . -e ../petey-review`). The aim is to run fully offline; extraction
 already does, and building blueprints still uses API models in places (see [Models](#models)).
 
 ## How it works
@@ -120,20 +122,14 @@ python eval/evaluate.py path/to/fillable_pdfs --tag mybatch
   `locate/` (field geometry), `synth/` (synthetic cases: page classifier, value bank, filling), `validate/`
   (the loop, witnesses, checks).
 
-- `petey_review/`: the web app. The review server (`blueprint_review.py`) and its React page (`review_app/`),
-  `hand_review.py` (the page's state), the page's own helpers (form tools, page sweeps, light misses, run audit) and
-  the extraction page (`web.py`). Imports the package and `petey_dataset`; nothing imports it back
+- The web app is the `petey-review` repo (`petey_review`); it imports this package and nothing imports it back
   (`tests/test_repo_boundaries.py`).
 
-- `petey_dataset/`: how the dataset is read: the sections and their blueprints, a form's working copy, its verdicts and
-  structure stamp, the ignored lists, the split-value taxonomy, the printed tag. Imports nothing from `petey`, so the
-  benchmark runner (`eval/benchmark_key.py`, `benchmark_score.py`) runs without the package. `PETEY_DATASET` names the
-  dataset's root (the directory holding `blueprints/`, `runs/`, `source_pdfs/`); unset, it is this repo. 2026-11-05,
-  the first step of splitting the repo into the dataset with its runner, the web app and the package.
 
-- `blueprints/`: the library (153 blueprints). Fresh runs land in `runs/judge_eval/blueprints/` until promoted.
+- The blueprints, every section's, the review records and the benchmark key are the `petey-dataset` repo; its
+  `petey_dataset` package says where they are (`petey.paths` takes the dataset's directories from it).
 
-- `registry/`: form identity (issuer, form number, edition); `canonical_lookups/`: IRS MeF field names.
+- `registry/`: form identity (issuer, form number, edition). `canonical_lookups/` (IRS MeF field names) is in the dataset.
 
 - `step2flat/`, `harness/`: the flat-form reader and its scoring harness.
 
@@ -144,8 +140,8 @@ python eval/evaluate.py path/to/fillable_pdfs --tag mybatch
 - `docs/`: start with `GLOSSARY.md` (the project's vocabulary), then the latest `HANDOFF_*.md`, `TODO.md`,
   `STRATEGY_v1.md` and `RESULTS.md`.
 
-- Not in git: `runs/` (results, caches, hand-review records; the review records are backed up on the
-  `review-records` branch), `source_pdfs/` (the blanks; `scripts/fetch_blanks.sh`), `models/`.
+- Not in git: `models/` (local models), `acquisition/` (Andrew's scrape notes and scripts), `.env`. `runs/` and
+  `source_pdfs/` live in the dataset checkout (`petey_dataset.RUNS`, `SOURCE_PDFS`).
 
 ## Branching
 `main` is release state; `dev` is where work lands. Nothing is pushed directly to `main` — it advances only through

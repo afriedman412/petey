@@ -110,3 +110,7 @@ node_modules/
 # saved web pages (Fidelity, Allstate), 2026-10-28
 /fid.html
 /p.html
+
+venv
+models
+*.egg-info/

@@ -26,7 +26,7 @@ VOCAB_SIZE = 100
 
 def rows(key_dir: Path, pred_dir: Path) -> list[dict]:
     import pymupdf
-    import benchmark_score as BS
+    from petey_dataset.benchmark import score as BS
     from petey.validate import compound_values as cv
     from petey.validate import split_model as sm
     out = []

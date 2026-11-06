@@ -30,7 +30,7 @@ ITERS = 400
 
 def rows(key_dir: Path, pred_dir: Path) -> list[dict]:
     import pymupdf
-    import benchmark_score as BS
+    from petey_dataset.benchmark import score as BS
     from petey.validate import printed_model as pm
     out = []
     for x in json.loads((key_dir / "index.json").read_text()):

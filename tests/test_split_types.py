@@ -23,7 +23,7 @@ def test_the_groups_tab_and_the_detector_read_the_same_list():
 
 
 def test_the_key_keeps_counted_kinds_only():
-    import benchmark_key as K
+    from petey_dataset.benchmark import key as K
     bp = {"fields": {
         "m": {"x_petey_id": "1", "type": "string", "widget": {"page": 1, "rect": [10, 10, 30, 20], "widget_type": "text"}},
         "d": {"x_petey_id": "2", "type": "string", "widget": {"page": 1, "rect": [32, 10, 52, 20], "widget_type": "text"}},
