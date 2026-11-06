@@ -35,6 +35,7 @@ except ImportError:  # pragma: no cover
 
 import yaml
 
+from petey.locate.acroform import _unescape_pdf_name
 from petey.semantic_types import REGISTRY
 
 # ----------------------------------------------------------- regex sampler

@@ -49,6 +49,7 @@ from pathlib import Path
 import lxml.etree as ET
 import yaml
 
+import petey_dataset
 from petey.paths import CANONICAL_LOOKUPS
 DEFAULT_OUT = CANONICAL_LOOKUPS
 DEFAULT_MODEL = "claude-sonnet-4-6"
@@ -542,8 +543,9 @@ def _slug_from_bpt(bpt_path: Path) -> str:
 
 
 def _rel_to_repo(p: Path) -> str:
+    """The path relative to the dataset's root (its blueprints and lookups), else as given."""
     try:
-        return str(p.resolve().relative_to(REPO_ROOT))
+        return str(p.resolve().relative_to(petey_dataset.ROOT))   # blueprints and lookups live in the dataset
     except ValueError:
         return str(p)
 

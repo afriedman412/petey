@@ -50,6 +50,7 @@ from petey.label import xfa as xfa_mod
 from petey.models import model_for
 from petey.paths import BLUEPRINTS, RUNS
 from petey.synth.local import widget_limits
+from petey.validate import method_delta
 from petey.validate.retype import resolve_blank
 
 DEFAULT_MODEL = model_for("reviewer")
