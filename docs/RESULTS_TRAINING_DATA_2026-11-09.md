@@ -360,6 +360,32 @@ not leakage. Printed (signatures) typed F1 75 pooled, the weakest type.
 the hybrid 94.5, typed 97.4, grouped 70.0, splits 70 / 49. At 1120 px the bulk pages add nothing measurable in three
 epochs; the local pages carry the result.
 
+### The supplementary models refit on the correct data (2026-11-10, 20:48 ET; `runs/training/kfold_results_v2.txt`)
+
+The fold refits above had a leak of their own: the type / printed / split models fit on the tuning-set pages of the
+fold's training forms, with the light path's boxes, and the tuning set is other pages of key forms. Andrew's fix is
+one population of validated pages for every model, so the refit was rerun on the key pages of each fold's training
+forms with the detector's own out-of-fold boxes (`runs/benchmark/det_predictions`; constants in
+`runs/training/kfold_models_v2`, hybrids `rfdetr_fold<k>_hybrid_v2`). That is about three times the data a fold:
+77,988 boxes over 916 forms against 25,899 over 279. The detector and its boxes are the same as above; only the three
+small models changed.
+
+| fold | hybrid F1 | typed right | grouped F1 | splits R |
+|------|-----------|-------------|------------|----------|
+| 0    | 93.9      | 97.5        | 63.7       | 50.7     |
+| 1    | 92.4      | 97.8        | 86.9       | 61.8     |
+| 2    | 94.2      | 97.4        | 65.3       | 45.0     |
+| 3    | 93.0      | 98.0        | 67.5       | 40.6     |
+| 4    | 94.0      | 96.2        | 70.4       | 44.6     |
+
+Pooled on the 89,310 shared fields: 93.8 fields / 97.4 typed / 71.6 grouped / 48.1 splits recall, against the first
+refit's 93.8 / 97.7 / 71.6 / 48.3. Typing gave up 0.3, all of it in fold 4 (96.2 against 97.2; the other four folds
+moved by 0.2 or less either way). Printed typed F1 74.4 against 75.4, with the balance shifted toward recall (P 69.6,
+R 80.0 against 74.2 / 76.6). Grouping and splits unchanged within noise. Reading: the tuning-set leak was worth about
+a third of a point on typing and nothing elsewhere; the fold-clean typing still edges Gemini (97.3) and GPT (96.4).
+The one-population plan costs nothing on these stages, and the first run's zeros were a write-path failure (the
+trainers save to a runs/benchmark folder in the petey repo that the split removed), not a result.
+
 ## Levers held back for later (Andrew, 2026-11-09: "lets just see how it performs as is")
 
 1. Paint at FFDNet score 0.1 instead of 0.3: 93,584 painted areas instead of 52,977; catches the signature lines and
