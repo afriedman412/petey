@@ -14,6 +14,9 @@
 - **The hybrid works.** Detector boxes through our typing / printed / grouping / split stages: typing stays at 98%,
   grouping and splits follow field recall. FFDNet-L's boxes through our stages give the best structure numbers
   measured so far (fields 93.9, grouped pairs 73.4, splits P 79 / R 64), a ceiling since FFDNet is AGPL.
+- **K-fold (added 2026-11-10 evening):** five folds by format group, detector and supplementary models both
+  refit per fold: fields found 93.1 mean, sd 0.7; hybrid typed right 97.7. Gemini 95.4 / GPT 94.2 on the same
+  pages. The result is not an artefact of the split. Bulk pages at 1120 px for three epochs add nothing (94.1 = 94.1).
 - **Costs:** the box ran about 9 hours of L40S (~$17) plus the FFDNet pass; Jev joins for the three hybrids about
   12M tokens. The instance is stopped when the 1120 run's predictions are home; terminating it is your call.
 - **Levers, in the order I'd pull them:** more epochs for both; resolution; repaint at 0.1 (signature recall fell
@@ -317,6 +320,45 @@ more pixels than the model uses.
 
 What it means: a detector Petey can ship (RF-DETR, Apache 2.0), trained in half an hour on the validated pages
 alone, now finds fields better than FFDNet-L on our own test. The hybrid's structure numbers for it are below.
+
+## The k-fold (2026-11-10, run on the box while Andrew was away; `runs/training/kfold_eval.py`, results in
+`runs/training/kfold_results.txt`)
+
+Five folds over all 1,740 local forms (train, val and test sides together), format groups never straddling a fold
+(`coco_folds.py`), the detector trained at 1120 px on four folds and scored on the fifth's key pages (cut 0.4), and
+the three supplementary models (type, printed, split) refit per fold on the fold's training forms only and injected
+into the hybrid for that fold. So nothing a held-out page is scored with has seen its form or its format group.
+
+| fold | held-out pages | key fields | fields found F1 | P    | R    | hybrid F1 | typed right | grouped F1 | splits R |
+|------|----------------|------------|-----------------|------|------|-----------|-------------|------------|----------|
+| 0    | 430            | 21,394     | 93.6            | 93.5 | 93.6 | 93.9      | 98.0        | 63.7       | 49.8     |
+| 1    | 346            | 18,148     | 91.8            | 92.3 | 91.3 | 92.3      | 97.9        | 86.7       | 57.3     |
+| 2    | 414            | 22,376     | 93.9            | 93.3 | 94.4 | 94.3      | 97.4        | 65.5       | 52.0     |
+| 3    | 365            | 20,031     | 92.7            | 91.4 | 94.0 | 93.1      | 98.1        | 67.7       | 44.2     |
+| 4    | 396            | 20,249     | 93.5            | 92.4 | 94.5 | 93.9      | 97.2        | 71.3       | 39.0     |
+
+Fields found across folds: mean 93.1, sd 0.7, range 91.8 to 93.9; pooled 93.1 over 102,198 key fields. The single
+split's test-side number (94.1 on 316 pages) sits at the top of that range, within a point of the mean: no sign that
+the split flattered the model. Beside the zero-shot baselines on the held-out pages every method predicted (89,310
+key fields pooled over folds):
+
+| method        | fields F1 | typed right | grouped F1 | splits R |
+|---------------|-----------|-------------|------------|----------|
+| Gemini        | 95.4      | 97.3        | 83.8       | 90.5     |
+| GPT           | 94.2      | 96.4        | 84.0       | 90.1     |
+| **fold hybrid** | **93.8** | **97.7**   | 71.6       | 48.3     |
+| FFDNet-L      | 91.3      | 97.3        | none       | 23.3     |
+| light path    | 86.9      | 97.5        | 70.7       | 45.3     |
+
+Reading: finding and typing hold up under the k-fold, GPT-level finding and the best typing in the table, on pages
+whose forms and formats were never trained on. Grouping and split values are where the frontier models are far ahead
+(84 vs 72 on pairs, 90 vs 48 on splits recall), and that gap is the same with or without the k-fold: it is the stage,
+not leakage. Printed (signatures) typed F1 75 pooled, the weakest type.
+
+**Both at 1120 px, three epochs** (the cheap look at volume on top of resolution): val F1 flat at 0.908 / 0.907 /
+0.903 across the three epochs; test side 94.1 (P 94.3, R 94.0), the same as the local-only 1120 arm's 94.1. Through
+the hybrid 94.5, typed 97.4, grouped 70.0, splits 70 / 49. At 1120 px the bulk pages add nothing measurable in three
+epochs; the local pages carry the result.
 
 ## Levers held back for later (Andrew, 2026-11-09: "lets just see how it performs as is")
 
