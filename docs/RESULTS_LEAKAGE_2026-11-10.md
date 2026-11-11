@@ -102,6 +102,32 @@ that gap (shifted fakes score 0.82 or more there).
 **Result:** the closest test page to any training page is **0.80**, the closest val page **0.80**. No in-place copy
 exists (those would score 0.83 or more), and the closest pairs are again different publishers' similar-looking pages.
 
+## Method 4, information only: formatting (added 2026-11-11)
+
+Andrew asked to quantify page similarity by formatting. Each page's house style is read from the blank page alone (no
+fields, no widget metadata, no model): typography (share of characters by font family, size to half a point, bold or
+italic), rules (share of drawn rule length by width, direction, dashed), palette (text and stroke colour, shaded
+fills) and geometry (paper, the four text margins, text and rule density); formatting = 0.45 typography + 0.25 rules
++ 0.10 palette + 0.20 geometry, 0 to 1. It is reported by the leakage tool beside the three measures with no bar: it
+is a style measure, not a copy test, and how the four measures combine is still open.
+
+What pairs score (percentiles 10 / 50 / 90, all 4,994 pages): sibling pages of one form 0.57 / 0.93 / 0.99; other
+forms of the same format group 0.30 / 0.84 / 0.99; unrelated forms 0.23 / 0.33 / 0.51. Typography does nearly all
+the separating (unrelated pairs 0.00 at the median); palette and geometry are near-uninformative.
+
+What it shows (the exploration, `petey-dataset/runs/leakage/formatting_2026-11-11/report.md`):
+
+- A distinct axis: rank correlation of a val / test page's closest-training-page score by formatting with the same by
+  wording, SSCD and LTSim is 0.02, 0.14 and 0.00.
+- It identifies the publisher about as well as the page image: within training, a page's closest other-form page shares
+  the publisher 48% of the time by formatting, 44% by SSCD, 57% by wording, 3% by chance; the authoring tool 67% vs 24%.
+- Formatting crosses the split freely: the median val / test page has a training page at 0.89 (own side 0.91, train vs
+  train 0.94), and 70% of val / test pages have a training page as alike as a same-template page. The format groups
+  hold some formatting together, but house style is not publisher-specific. The closest cross-side pairs after the
+  OPM twin are office-authored Arial forms from unrelated publishers (typography 1.00, SSCD about 0.5, wording about
+  0.15): same formatting, different form.
+- Weakness: a page set in one font and size scores typography 1.0 against every other such page.
+
 ## Supporting evidence
 
 - **The k-fold** (run 2026-11-10, `runs/training/kfold_results.txt`): five folds over all 1,740 forms, format groups
@@ -140,6 +166,7 @@ exists (those would score 0.83 or more), and the closest pairs are again differe
 - **Proposed pass/fail test** for every new split: fail if any val or test page scores 0.8 or more against a training
   page on SSCD whole page, or 0.6 on wording; list strip matches over 0.95 for information; fail if a split page has no
   vector yet. Not built (awaiting go).
+- **How the measures combine** (wording, SSCD, LTSim, formatting) is open; formatting stays information-only until then.
 - **Stretch goal:** a copy-detection model trained on form pages ("SSCD for forms"), so generic pages stop
   false-alarming.
 
