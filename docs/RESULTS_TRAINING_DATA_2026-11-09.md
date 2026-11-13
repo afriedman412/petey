@@ -1,5 +1,18 @@
 # Training data for the field detector: what was built on 2026-11-09
 
+## Update, 2026-11-13: training set v2 (your forms + the bulk data), COCO start
+
+- **The headline:** the COCO-start detector trained on v2 (your validated forms with the 11-12 labels, plus 37,041
+  scraped pages) scores **93.6** on the 430 test pages, against **91.6** for the COCO-start model trained on your
+  forms alone (same pages, cut picked on val). The gain holds on your original test forms (93.5 vs 91.8), not only on
+  the scraped ones (94.1 vs 90.3).
+- **Against the others,** on the 269 test pages every method predicted: v2 **94.5**, FFDNet-L 93.9, GPT 95.9, Gemini
+  97.4, light 87.5. The COCO start with the bulk data now clears FFDNet-L without FFDetr's weights.
+- **Where we still lose:** the hardest fields. On the hardest 10% (by how sure FFDetr and FFDNet-S were) we find 66%,
+  GPT 93%, Gemini 91%. Split values (42.6 vs 97-99), captioned parts of a line (70 vs 87-91), narrow fields (81 vs
+  92). Details in "Training set v2" below.
+- **Typing:** the signature judge + Jev after the typing step takes signatures from 76.5 to 88.6 F1 (details below).
+
 ## Overnight summary (for Andrew, morning of 2026-11-10)
 
 - **The headline: resolution.** The ours arm rerun at 1120 px instead of 576 (28 minutes, your 3,670 pages, nothing
@@ -385,6 +398,79 @@ R 80.0 against 74.2 / 76.6). Grouping and splits unchanged within noise. Reading
 a third of a point on typing and nothing elsewhere; the fold-clean typing still edges Gemini (97.3) and GPT (96.4).
 The one-population plan costs nothing on these stages, and the first run's zeros were a write-path failure (the
 trainers save to a runs/benchmark folder in the petey repo that the split removed), not a result.
+
+## Training set v2 and the COCO-start run with the bulk data (2026-11-12 / 13)
+
+Andrew, 2026-11-12: "go for it with the full (bulk + validated) data set ... boot up the box and train COCO". The set
+is chosen with `TRAINING_SET=v2` (export.py, coco.py, test_pages.py; v1 stays the default and unchanged).
+
+**Your forms** (`v2/labels/ours.jsonl`, a fresh export of the blueprints as of 11-12): train 4,036 pages, val 956.
+The scraped forms you validated (bulk, wild, safe: 297 forms) were given sides by the split's rule for new forms
+(`runs/training/bulk_screen_2026-11-12/assign_sides.py`): grouped by the host of their source URL, so a site never
+straddles; 32 joined the side their publisher already had, the rest went to whichever side was furthest below
+70 / 15 / 15 by fields. Train 220, val 35, test 42 forms. Written into `split.json` (backup and a record of each
+assignment beside it). The key builder now has a "scraped" set for them: the key went to 2,747 pages.
+
+**The scraped pages** (`bulk_screen_2026-11-12/wild_v2.py`): v1's 37,506 scraped pages, publisher labels, FFDNet's
+ignore areas painted at 0.3 (unchanged), minus 67 pages from a publisher that has a val or test form (11 sites,
+`publisher_check.py`), 276 pages of scraped forms you validated (your labels come in through your export instead) and
+122 pages from sites now on val or test. 37,041 kept. No copy check (Andrew: "it's bulk").
+
+**Are the publisher labels good enough?** On the 156 bulk forms you validated, the publishers' boxes against your
+saved versions (`label_quality.py`): 97.4% of their boxes are real fields, 93.8% of real fields have a box (F1 95.6),
+79 of 156 forms exactly right. The 6% missing are mostly checkboxes, text fields and signature lines publishers made
+no widget for; a few forms carry most of the disagreement (`bulk__wg_86d2b60b89cd`: the whole form offset). Tagging
+the gaps with FFDNet-L's boxes was measured and barely helps (`ffd_tagging.py`): F1 95.5-95.8 at any cut, about half
+the added boxes at the middle cuts are junk; so the run keeps v1's painting.
+
+**The run:** both arm, 41,076 images and 1.17 M boxes, COCO RF-DETR medium at 1120 px, coco_1120's settings (L4:
+batch 2 x accum 8, kornia), 15 epochs, 65 min an epoch, 16.5 h on a g6.xlarge (no g6e capacity), about $15.
+`runs/training/remote/v2_both.sh`. Val F1 0.867 after epoch 0, best 0.910 at epoch 13, flat after.
+
+| test (cut 0.4, picked on val) | pages | v2 (with bulk) | COCO start, your forms only |
+|---|---|---|---|
+| all | 430 | **93.6** (P 93.3 R 93.8) | 91.6 (P 91.7 R 91.5) |
+| your original test forms | 368 | **93.5** | 91.8 |
+| the scraped forms you validated | 62 | **94.1** | 90.3 |
+
+On the 269 test pages every method predicted (fields found): v2 94.5, FFDNet-L 93.9, previous COCO start 92.6, GPT
+95.9, Gemini 97.4, light 87.5. (FFDetr-start ours@1120 was 95.2 on the old key; labels have changed since.)
+
+### Hard fields on the v2 model (`runs/hard_fields_2026-11-13`, recall only, the 269 shared test pages)
+
+| recall % | fields | v2 | previous COCO | FFDNet-L | GPT | Gemini |
+|---|---|---|---|---|---|---|
+| all | 14,288 | 94.6 | 92.3 | 94.2 | 96.4 | 97.6 |
+| easiest half | 7,144 | 99.5 | 98.7 | 99.7 | 97.0 | 99.2 |
+| hardest 10% | 1,428 | 65.9 | 61.3 | 69.1 | 92.8 | 91.3 |
+| neither outside detector saw it | 329 | 28.9 | 28.9 | 34.3 | 80.5 | 79.6 |
+| split values | 101 | 42.6 | 37.6 | 39.6 | 97.0 | 99.0 |
+| captioned parts of a line | 67 | 70.1 | 29.9 | 55.2 | 91.0 | 86.6 |
+| narrow (under 40 pt) | 1,376 | 80.9 | 81.5 | 87.1 | 92.5 | 91.1 |
+
+The hardest fields are mostly original fields (865 of the hardest 1,428), not the ones added in sweeps (office-use
+fields: 97% found). The pattern: we draw one box where the key has several pieces, and miss small narrow boxes; the
+frontier models read the captions and cut where a person would. The bulk data helped the middle bands (about +5) and
+the captioned parts (30 to 70) but not the fields neither detector saw. Not comparable with the 11-10 analysis (the
+k-fold's pages then, 269 test pages now; difficulty is relative to the set). These are recall only; Gemini and GPT
+also have the higher precision on these pages, so their lead is not bought with extra boxes.
+
+### Typing with cleaner labels, and the signature judge (`runs/training/typing_2026-11-12`)
+
+The typing models (type, printed, split) refit on the train side's key pages with the old labels and with the 11-12
+labels (same recipe, same detector boxes, the COCO-start model's): within noise of each other (signatures 75.9 vs
+76.5). The signature judge + Jev as a step after typing (`runs/signature_judge_2026-11-11/sig_step.py`): signatures
+76.5 to **88.6** F1 (P 73 to 90, R 80 to 87), typed right 97.6 to 98.0, Jev on 352 boxes for $0.05 over 315 pages. On
+the 269 shared pages: ours + the step 90.2, FFDNet-L with our typing 74.9, Gemini 68.2, GPT 57.6; but Gemini and GPT
+were sent the 11-02 prompt, which counted printed names as hand-written, so their signature numbers are not a fair
+comparison until they are rerun on the 11-06 prompt.
+
+### Next
+
+1. Cut detector boxes along their captions (the light path's line-split and part rules on the detector's boxes), judged
+   on F1: aimed at split values and captioned parts.
+2. A 1344 px run for the narrow and small boxes.
+3. The signature step into the typing code for real (a branch, tests).
 
 ## Levers held back for later (Andrew, 2026-11-09: "lets just see how it performs as is")
 

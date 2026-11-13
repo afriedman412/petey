@@ -28,6 +28,13 @@ they get a side, and every consumer reads the same file. Nothing here is built y
   [je__opm_sf_2809](http://localhost:5005/#review/je__opm_sf_2809) (test) has a scraped twin in train,
   [wild__wg_10ba6030b6f8](http://localhost:5005/#review/wild__wg_10ba6030b6f8). Neither copy's pages are key pages,
   so nothing scored was affected.
+- **Update 2026-11-12, the scraped forms (Andrew: "lets give them sides"):** the 297 scraped forms Andrew validated
+  (bulk, wild, safe) now have sides in `split.json` itself (`runs/training/bulk_screen_2026-11-12/assign_sides.py`;
+  backup `split_before_2026-11-12.json`, record `split_additions_2026-11-12.json`): grouped by the host of their
+  source URL (subdomains join their parent), a host whose publisher already has a side takes it (32 forms), the rest
+  balanced to 70 / 15 / 15 by fields: train 220, val 35, test 42. No copy check. The OPM twin above went to test with
+  its original (`publisher opm.gov already on test`). The key builder gives these forms a set, "scraped", so their val
+  / test pages are scored. The tracked split file, the copy check and the per-side key (steps 1-3) are still to do.
 - **The key builder** (`petey_dataset/benchmark/key.py`): `PER_FORM = 2` key pages a form (the fullest), the tuning
   set = other pages with `SPARE_MIN = 10` fields or more, picks frozen in `runs/benchmark/picks.json`. Key 1,951 pages,
   tuning 1,212.
