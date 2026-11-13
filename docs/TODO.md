@@ -118,6 +118,21 @@ Ideas, not plans; each wants a measurement on the hand-reviewed fields before it
   2026-10-07). Page 3 `BOLType1` / `BOLType2` (4 boxes each) still missing. Fix: when one field name repeats the same
   on-states in separate blocks, one group per block.
 
+## Retire the light path's front half (2026-11-13, Andrew: "add that to the TO DO")
+
+The detector replaces the light path's box finding (finder, Jev's "is it a field" screen, finder line splits) wherever
+the pipeline predicts; the back half (type model, printed / signature step, split values, option groups) is what the
+detector pipeline runs on (`runs/training/hybrid.py`), so it stays. Retire, not delete: (1) the detector as the box
+source wherever the pipeline predicts; (2) rename the back half for what it is ("structure stages"); (3) keep the
+finder for the review page's Add / remove suggestions and the sweeps until the detector replaces it there (suggestions
+from detector boxes with no field under them). A branch with tests; the change list to Andrew before edits. After the
+publication checks (`docs/PLAN_LOCAL_STAGES_2026-11-13.md`). The "light" baseline's saved predictions stay scoreable.
+
+## A fully local pipeline and the publication checks (2026-11-13)
+
+`docs/PLAN_LOCAL_STAGES_2026-11-13.md`: grouping and the signature step without Jev, the CommonForms test pages as an
+outside benchmark, intervals / publisher weighting / a k-fold on the v2 detector, the hard-field levers.
+
 ## Light path: open calls (2026-11-04, numbers in `docs/RESULTS.md`, the light path section)
 
 - **Jev typing:** wire it in where the type model is unsure (typed-right errors 487 -> about 338 on the tuning set),
