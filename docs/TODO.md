@@ -128,6 +128,45 @@ finder for the review page's Add / remove suggestions and the sweeps until the d
 from detector boxes with no field under them). A branch with tests; the change list to Andrew before edits. After the
 publication checks (`docs/PLAN_LOCAL_STAGES_2026-11-13.md`). The "light" baseline's saved predictions stay scoreable.
 
+## The detector's 300-box cap (2026-11-14, Andrew: "this places a limitation on the functionality"; "put this on the TO DO")
+
+RF-DETR returns at most 300 boxes a page (`num_queries` / `num_select`), so a page with more fields is never read in
+full, and silently: 6 of 2,747 key pages have over 300 fields (`lib__acord_90_ny` p1 394, `bulk__wg_798542896967` p2
+426), 43 of 41,076 training pages; on the 3 held-out ones recall is ~81 at precision 99.9 (v2 and three-class), pages
+under 300 lose nothing. Fix (prediction only, no retrain, runs on the M1): a page whose boxes above a low score fill the
+cap is predicted again as two passes, the whole page each time with the other half painted white (fields keep their
+trained size), joined (a box crossing the middle kept by the half holding its centre, overlap merged), split again if a
+half still fills it. Trigger on boxes above a low score, not raw entries (the three-class model lists a box once per
+type, so 145 pages fill 300 entries). Check on the 6 crowded key pages before / after. Separately, raise the cap at the
+next retrain: the COCO weights load only at 300 slots, so train.py would load the rest and start the extra slots fresh.
+
+## Grouping strategy: a "part of a group" class on the detector (2026-11-14, Andrew: "add this to the TO DO")
+
+Where the rules-only grouping loses (315 test pages, detector boxes, pairs of the key's choice boxes the detector
+found): 39% of pairs grouped right, 55% missed because the rules left one box alone, 6% missed with the two boxes put
+in different groups; 351 false pairs against 3,913 right ones. So the rules are precise and timid: the loss is boxes
+left alone, not wrong boundaries. On the key, 91% of choice boxes are in some group.
+
+The plan, in order:
+1. **A fourth detector class, "choice in a group"** (text / choice alone / choice in a group / signature), labels from
+   the validated blueprints' option groups (split v2's train side). Per box, so it fits the detector; a start, not the
+   whole answer (it says a box belongs somewhere, not with whom). Rides on the k-fold retrain that the intervals need
+   anyway (`PLAN_LOCAL_STAGES` C2 / C3), so no run of its own; the 300-box cap raise can go in the same retrain.
+2. **Attach the loners:** a flagged box the rules left alone joins the nearest group on its line or column (a couple of
+   hours, local). The 9% that stand alone, and the 262 false pairs that involve one, are where the flag earns its keep.
+3. **The pair model** (`PLAN_LOCAL_STAGES` B) only if the boundary errors (6%) are still worth the day after 1-2.
+Scored with `score_side.py` grouped pairs, target over the rules' ~55-60 and at or above Jev's ~70. Pairs over-weight
+big groups (one box missing from a ten-option group costs nine pairs), so also count boxes left alone.
+
+Related, not yet decided (Andrew, 11-14: "missing a grouping hits twice"): in the fields-found score a key value of
+several text boxes the system leaves as parts is a missed value plus one false field per part, and missed again under
+"splits combined". Measured on the rules-only arm: fields found 94.9 as scored, 95.8 with text groups dissolved on both
+sides (precision 93.9 -> 95.9). DECIDED 2026-11-14 (Andrew: "let's encode this as part of the regular scoring"): fields
+found stays as it is, and "boxes found" (every field on its own, groups ignored) is reported beside it in every score
+report (`petey_dataset/benchmark/score.py`, `cut_and_score.py`; `BENCHMARK_SCORING.md`). Results in
+`RESULTS_TRAINING_DATA_2026-11-09.md` (2026-11-14): joining is ~0.5-1 of our gap; the frontier models lose 3 at box level. Option groups are not hit
+twice there (choice boxes score one by one; only a box put in the wrong group costs a pair both ways).
+
 ## A fully local pipeline and the publication checks (2026-11-13)
 
 `docs/PLAN_LOCAL_STAGES_2026-11-13.md`: grouping and the signature step without Jev, the CommonForms test pages as an

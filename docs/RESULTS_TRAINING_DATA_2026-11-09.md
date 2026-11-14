@@ -472,6 +472,70 @@ comparison until they are rerun on the 11-06 prompt.
 2. A 1344 px run for the narrow and small boxes.
 3. The signature step into the typing code for real (a branch, tests).
 
+## The three-class run, the box-level score, CommonForms (2026-11-14)
+
+### The three-class detector carried past 15 passes
+
+Andrew, 11-13: "go beyond 15 passes if the score keeps going up". `remote/three_class_more.sh` resumed the run to 30
+passes; RF-DETR's early stopping watches mAP, not F1, so it stopped after pass 21 (mAP best at pass 16, five passes
+without a gain; val F1 0.847 at 16, 0.848 at 21, flat). The kept model is pass 16's (`rfdetr_3c_both_e30`, files in
+`runs/training/remote_out/3c_e30/`). About 8 h more on the L4. Test side, 430 pages, cut 0.4 picked on val:
+
+| 430 test pages | fields found | boxes found | typed right | signatures F1 | checkboxes F1 |
+|---|---|---|---|---|---|
+| three-class, pass 16, + local signature judge (fully offline) | **93.4** | 93.9 | 98.1% | **82.2** | 94.7 |
+| three-class, 15 passes, + local signature judge | 92.8 | - | 98.3% | 79.1 | 93.8 |
+| v2 boxes + type model + judge + Jev (online) | 93.9 | 94.5 | 98.0% | 87.9 | - |
+| Gemini (11-06 prompt) | 96.4 | 93.0 | 98.9% | 89.8 | - |
+| GPT (11-06 prompt) | 95.2 | 92.2 | 98.3% | 88.3 | - |
+| FFDNet-L | 93.0 | 94.0 | 97.2% | 4.2 | - |
+| Claude Opus 5 (11-06 prompt) | 90.0 | 87.0 | 98.4% | 73.2 | - |
+
+The extra passes gave +0.6 on fields and +3 on signatures; more passes on the same data will not close the gap.
+
+### The box-level score (now in the scorer: "boxes found")
+
+Andrew, 11-14: "let's encode this as part of the regular scoring". Every field scored on its own, groups ignored on both
+sides (`BENCHMARK_SCORING.md`). It was meant to show how much of our gap is split values we find but do not join. Very
+little: our scores rise only 0.5-1 at box level. The frontier models fall 3 points instead, because they cut single
+key boxes into joined pieces (Gemini 222 boxes into 1,583 pieces, GPT 187), which fields found joins back. At box level
+Gemini finds 97.0% of the key's boxes at 89.3% precision; v2 93.5% at 95.4%. **The gap is boxes we miss, not joining.**
+
+### Where the misses are (`runs/training/miss_kinds.py`, box level, 430 test pages)
+
+| | key boxes missed | of them: nothing of ours touches it | near miss (wrong size / place) | extra boxes |
+|---|---|---|---|---|
+| three-class offline | 1,549 (7.0%) | 980 | 569 | 1,108 (526 touch nothing) |
+| v2 boxes alone | 1,429 (6.5%) | 973 | 456 | 991 (550 touch nothing) |
+| your forms only (COCO start, no bulk) | 1,862 (8.4%) | 1,261 | 601 | 1,248 (743 touch nothing) |
+
+- Fields missed entirely are 37% of all the offline model's errors (misses plus extra boxes) and 63% of its misses;
+  mostly text (734), then checkboxes (219), signatures (27).
+- **The bulk data is not the problem** (Andrew: "I wonder if the bulk fields are the problem"): v2 misses fewer boxes
+  than the model trained on your forms alone, on your forms (1,287 vs 1,588) and on the scraped ones (142 vs 274).
+  Box by box on your forms, v2 misses 399 the forms-only model finds, and finds 700 it misses; 888 both miss. The
+  scraped test pages are no worse than yours (6.0% missed vs 6.5%).
+- The earlier origins check (269 pages, `runs/hard_fields_2026-11-13/origins.txt`) found the hard fields mostly
+  original, not sweep-added.
+
+### CommonForms (`runs/training/cf_score.py`; plan C1)
+
+The 1,000 English CommonForms test pages, each detector at the cut picked on our val side, FFDNet-L as published.
+**203 of the 1,000 CommonForms test files are among v2's scraped training forms** (the same SafeDocs crawl), so the
+fair numbers are on the other 797:
+
+| CommonForms | 797 unseen | all 1,000 | signatures F1 (797) |
+|---|---|---|---|
+| FFDNet-L (trained on CommonForms) | **91.7** | 92.6 | 6.9 |
+| v2 (with bulk) | 89.7 | 90.6 | - |
+| three-class, pass 16 | 89.4 | 90.5 | 46.6 |
+| three-class, 15 passes | 88.7 | 89.8 | 46.3 |
+| COCO start, your forms only | 85.2 | 86.4 | - |
+
+The overlap barely flatters us: the 203 are easier for every model, the forms-only model too (90.6 on them), and the gap
+to FFDNet-L is about the same on both (2.0 unseen, 1.7 seen). The bulk data is worth +4.5 outside our benchmark (+2.0
+inside). FFDNet-L leads by 2 on its home data; we lead it by 0.6 on ours.
+
 ## Levers held back for later (Andrew, 2026-11-09: "lets just see how it performs as is")
 
 1. Paint at FFDNet score 0.1 instead of 0.3: 93,584 painted areas instead of 52,977; catches the signature lines and

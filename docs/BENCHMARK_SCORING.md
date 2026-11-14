@@ -65,6 +65,13 @@ means, not what kind of group a group is, not grids or blocks.
    - Every key answer nobody found costs recall.
    - Every found answer that matches nothing costs precision: junk boxes, a second box on an answer already found, a
      box badly off in size or place.
+   - **Boxes found**, reported beside it (2026-11-14, Andrew: "let's encode this as part of the regular scoring"): the
+     same matching with every field on its own, groups ignored on both sides. Joining boxes into one answer neither
+     earns nor costs anything there: a date's three boxes found loose all count, and one key box handed in as several
+     joined pieces costs the extra pieces. Fields found stays the headline (extraction reads the same value either
+     way); the gap between the two shows how much of a difference is joining rather than seeing. On the 430 test
+     pages: Gemini 96.4 fields / 93.0 boxes, GPT 95.2 / 92.2, our v2 detector 93.6 / 94.5, FFDNet-L 93.0 / 94.0.
+     The frontier models drop because they cut single key boxes into joined pieces (Gemini: 222 boxes into 1,583).
 
 2. **Typed right:** of the answers found, the share with the right type, and precision and recall for each of the
    three types. A text group counts as printed only when all its fields are printed.

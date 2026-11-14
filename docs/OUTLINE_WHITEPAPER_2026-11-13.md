@@ -67,16 +67,19 @@ are open (see "Before writing" at the end and `docs/PLAN_LOCAL_STAGES_2026-11-13
 
 - **Detector:** RF-DETR medium from COCO weights, 1120 px, trained on the validated forms plus the bulk data.
   - Ablations: 576 vs 1120 px; with and without bulk.
-  - The three-class version (text / choice / hand-written). *(Running.)*
+  - The three-class version (text / choice / hand-written): fully offline 93.4 fields, signatures 82.2 with the
+    local judge (RESULTS_TRAINING_DATA, 2026-11-14).
 - **Structure stages:** type model, signature judge, split values, option groups.
 - **Local vs API:** which stages call Jev today, and the local replacements (`PLAN_LOCAL_STAGES_2026-11-13.md`).
 
 ## 8. Results
 
-- **Fields found:** ours vs FFDNet-L / GPT / Gemini / light on shared test pages.
+- **Fields found:** ours vs FFDNet-L / GPT / Gemini on the 430 test pages, with boxes found beside it (joining
+  explains ~0.5-1 of our gap; the rest is boxes missed).
   - With 95% intervals and publisher-weighted scores. *(To do.)*
   - The k-fold. *(Done on the old model; to repeat on v2.)*
-- **An outside benchmark:** the CommonForms test pages. *(Predictions in hand, not yet scored.)*
+- **An outside benchmark:** the CommonForms test pages, 797 not in our training data: FFDNet-L 91.7, v2 89.7,
+  three-class 89.4 (203 of the 1,000 are v2 training forms; reported apart).
 - **Ablations:** resolution (the biggest lever), bulk data (+2.0), cleaner typing labels (about 0).
 - **Typing and signatures:** typed right 98%; signatures 88.6 F1 with the signature step; a fair frontier comparison
   needs their rerun on the corrected prompt.
@@ -113,5 +116,5 @@ Annotation guidelines and judgement calls (`BENCHMARK_JUDGEMENT_QS.md`), the sco
 
 ## Before writing
 
-From the publication checklist: score CommonForms; intervals and publisher weighting; the box-level score; the frontier
-models rerun on the corrected prompt; the three-class run's results; ideally the local grouping model.
+From the publication checklist: intervals and publisher weighting; ideally the local grouping model. Done 2026-11-14:
+CommonForms scored, the box-level score, the frontier models rerun on the corrected prompt, the three-class results.
