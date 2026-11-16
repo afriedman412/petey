@@ -822,14 +822,19 @@ def line_at(ctx: Context, page: int, x: float, y: float) -> Optional[list[float]
 
 
 def propose(ctx: Context, page: int, rect: Optional[list[float]] = None, sid: Optional[str] = None,
-            taken_extra: set[str] = frozenset(), dismissed: Iterable = ()) -> dict:
+            taken_extra: set[str] = frozenset(), dismissed: Iterable = (), from_page: bool = False) -> dict:
     """Proposed field(s) for a drawn area (`rect`) or a suggestion (`sid`), with notes on what the area holds
     that a field already covers. A suggestion set aside as not a field (`dismissed`: ids, or the page's entries with
     their boxes; and the record's) is not there for a box drawn or a click (Andrew, 2026-10-31: "I want to be able to
     un-suggest boxes so they don't get selected when I draw over them"): the area drawn is the field. Setting aside
     does nothing else: a click there reads the page as if the suggestion was never made, a printed box inside a
     larger box set aside included (Andrew, 2026-11-02: "'not a field' should just remove that pre-identified field
-    from the add/remove layout. and nothing else")."""
+    from the add/remove layout. and nothing else").
+
+    `from_page` (Option-click, 2026-11-16: "creates a field over any line of a height determined by the surrounding
+    context ... guess at choice or text based on context"): a click read off the page alone, whatever widget, finder
+    box or suggestion is there: the band above the line it is on (or just above), else the printed box around it; a
+    small square is a choice, a text box whose caption says signature or initials is printed."""
     taken = ctx.names | set(taken_extra)
     aside_ = [d if isinstance(d, dict) else {"sid": d} for d in dismissed] + (load_record(ctx.bid).get("dismissed") or [])
     gone = {d.get("sid") for d in aside_}
@@ -850,6 +855,8 @@ def propose(ctx: Context, page: int, rect: Optional[list[float]] = None, sid: Op
                 else (_center_in(r, sel) or overlap(r, sel) >= 0.6 and _area(r) <= _area(sel) * 1.5)
         ws = [w for w in ctx.widgets if w["page"] == page and hit(w["rect"]) and w.get("sid") not in gone]
         bs = [b for b in ctx.boxes or [] if b["page"] == page and hit(b["rect"]) and b.get("sid") not in gone]
+        if point and from_page:                            # Option-click: the page alone
+            ws, bs = [], []
         if point:                                          # a click: the smallest thing under it
             ws = sorted(ws, key=lambda w: _area(w["rect"]))[:1]
             bs = sorted(bs, key=lambda b: _area(b["rect"]))[:1] if not ws else []
@@ -883,14 +890,18 @@ def propose(ctx: Context, page: int, rect: Optional[list[float]] = None, sid: Op
             geom = "selection"
             if point and ctx.blank:                        # a click on nothing known: the printed box around it
                 x, y = (sel[0] + sel[2]) / 2, (sel[1] + sel[3]) / 2
-                box = enclosed_box(ctx.blank, page, x, y)
-                if box is not None:
+                box = line_at(ctx, page, x, y) if from_page else None
+                if box is not None:                        # Option-click: the line first
+                    geom = "underline"
+                    notes.append("the band above the underline at the click")
+                elif (box := enclosed_box(ctx.blank, page, x, y)) is not None:
                     notes.append("the printed box around the click")
-                elif (box := line_at(ctx, page, x, y)) is not None:
-                    if ctx._claimed(page, box):
-                        return {"proposals": [], "notes": [f"the underline here is already field {ctx._claimed(page, box)}"]}
+                elif not from_page and (box := line_at(ctx, page, x, y)) is not None:
                     geom = "underline"                     # or the line the click is on or just above
                     notes.append("the band above the underline at the click")
+                if box is not None and (geom == "underline" or from_page) and ctx._claimed(page, box):
+                    what = "underline" if geom == "underline" else "box"
+                    return {"proposals": [], "notes": [f"the {what} here is already field {ctx._claimed(page, box)}"]}
                 if box is not None:
                     sel = box
                     w_, h_ = sel[2] - sel[0], sel[3] - sel[1]
@@ -927,7 +938,13 @@ def propose(ctx: Context, page: int, rect: Optional[list[float]] = None, sid: Op
         out.append(p)
     for p in out:
         p["sids"] = [c["sid"] for c, _ in cands if c.get("sid") and _center_in(c["rect"], p["rect"], pad=1)]
+        if from_page and p["kind"] == "text" and PRINTED_CAPTION.search(p.get("caption") or ""):
+            p["printed"] = True                            # signed or initialled by hand: the card shows printed
     return {"proposals": out, "notes": notes}
+
+
+# a caption that asks for a hand-signed mark (Andrew, 2026-11-04: printed = signatures and initials only)
+PRINTED_CAPTION = re.compile(r"\b(signature|signed|sign here|initials?)\b", re.I)
 
 
 def labeler_name(ctx: Context, p: dict, model: str = LABEL_MODEL, think: bool = True) -> Optional[str]:
