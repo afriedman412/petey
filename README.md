@@ -16,6 +16,10 @@ already does, and building blueprints still uses API models in places (see [Mode
 blank form ──► label ──► check & repair ──► review ──► blueprint (.bpt) ──► extract (offline, any filled copy)
 ```
 
+Building a blueprint needs the **blank** form. A filled copy can be read once the blueprint exists, but it cannot
+stand in for the blank: the field finder skips fields that already have something written in them (about a fifth of
+them, measured 2026-11-16; `docs/RESULTS.md`, "Building from a filled form").
+
 1. **Locate** the fields (`petey/locate/`): from the AcroForm widgets on a fillable form, from a fillable twin of
    the same form, or from the page itself on a flat form (`step2flat/`, below).
 

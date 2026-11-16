@@ -18,3 +18,7 @@
   and the tuning set rebuild byte-for-byte the same). The two standalone Groups / Add servers (ports 5006 / 5007,
   superseded by the review page) are gone.
 
+- 2026-11-16: building a blueprint needs a blank form. A filled copy is an input to extraction only, never to
+  construction. Measured on 26 filled copies of 14 val / test forms (RESULTS "Building from a filled form"): the
+  offline detector loses a fifth of the fields that have a value written in them (fields found F1 89.7 blank -> 83.3
+  filled, all of it recall), because it learned that a field is an empty box. Andrew: "this doesn't work".

@@ -1803,3 +1803,35 @@ p1_o2; nothing downstream reads place names); the line-split question with every
 every light run since 2026-11-03 used); the letter-O radio rule and the mark classifier scrapped (Andrew: "too much
 work for a specific form's problems"; old and new add-on rules gave the same 10,804 boxes on 300 pages, so no number
 moved).
+
+## Building from a filled form: it doesn't work, construction needs the blank (2026-11-16, `petey-dataset/runs/filled_forms_2026-11-16/`)
+
+Question: could Petey build a blueprint from a filled copy instead of the blank? Test: the old fill runs' flattened
+copies (petey-master `widget-mapper/runs/<form>_<date>/case_*_flat/filled_flat.pdf`, values printed on the page, no
+widgets) for the key's val and test forms only, so the detector has never trained on them: 25 pages, 14 forms, 26
+filled copies (lib__ao035 has two), every one checked to line up with the key's blank (same size, the blank's
+printed words in place). Method: the fully offline pipeline exactly as scored at 93.4 (three-class detector pass 16,
+cut 0.4, the local signature judge with no Jev); the blank and the filled copy of each page run the same way (the
+Mac run reproduces the box run's blank predictions box for box). Structure only, names not looked at.
+
+| 26 filled copies, each paired with its blank | fields found F1 | P | R |
+|---|---|---|---|
+| blank | 89.7 | 89.6 | 89.9 |
+| filled | 83.3 | 89.0 | 78.4 |
+| test forms only (3), blank -> filled | 97.4 -> 89.1 | | |
+
+- **All of the loss is recall**: the detector does not invent fields on a filled page, it stops seeing the ones with
+  something written in them. Text fields with a value: 232 of 1,222 lost (19%); left empty: 26 of 418 (6%). Ticked
+  checkboxes: 32 of 270 lost (12%); unticked: 6 of 427 (1%). ("Value or not" from the field's area differing between
+  the two images.)
+- **Why**: the model learned "a field is an empty box"; writing inside a box reads as printed form. On lib__cbp3299
+  p2 every table row with an item in it is skipped and every empty row below it found; the ticked "Importer" box is
+  missed.
+- **Where**: forms whose values sit inside drawn boxes lose most (lib__cbp3299 p2 46 -> 19 found, lib__cbp7501 p1
+  88 -> 40, lib__hud1 p1 90 -> 48, lib__va760 p1 57 -> 34, lib__it201 p1 90 -> 63); nine pages barely move
+  (lib__nj1040, lib__mcs150, lib__cf_1_fillable, lib__92900_a, lib__ao035).
+- **Decision (Andrew): blueprint construction needs a blank form**; a filled copy is for extraction only (DECISIONS
+  2026-11-16). Training on filled pages would be the fix if this is ever wanted; not tried.
+- Files: pictures of every page (blank | filled, found fields by type, missed key fields dashed), `report.txt` (full
+  scores, every lost field) and the scripts (`prep.py`, `predict.py`, `post.py`) in
+  `petey-dataset/runs/filled_forms_2026-11-16/`.
