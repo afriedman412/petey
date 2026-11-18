@@ -883,6 +883,94 @@ def line_at(ctx: Context, page: int, x: float, y: float) -> Optional[list[float]
     return list(best[1]) if best else None
 
 
+PAGE_LINE_BELOW = 10.0          # pt under an Option-click its line is looked for (a click on the line or just above it)
+PAGE_LINE_BAND = 14.0           # pt: the tallest band above a line read off the page (finder_addons.LINE_BAND)
+PAGE_LINE_MIN_W = 18.0          # pt: a shorter ink run is no line (finder_addons.LINE_MIN_W)
+PAGE_LINE_SLOPE = 0.05          # the steepest a line may run (1 in 20): a scanned or hand-set rule is often off level
+
+
+def page_line_band(blank: Path, page: int, x: float, y: float) -> Optional[list[float]]:
+    """Option-click's line read off the page image when the underline finder has none there (2026-11-18: "option-click
+    is supposed to make a box on any line"; 54 of 156 lines on 12 queue pages got "nothing here": box edges, which the
+    finder does not read as strokes, lines with under 6 pt above them, a word on the line). The first horizontal printed
+    line at the click or up to `PAGE_LINE_BELOW` pt under it (a run of ink at least `PAGE_LINE_MIN_W` pt long through
+    the click's column); the band above it up to the nearest rule or text above, at most `PAGE_LINE_BAND` pt; across
+    only the stretch around the click, cut at words sitting on the line and at printed lines crossing the band (a
+    table's cell walls). None when there is no such line, or the click is on a word on the line.
+
+    A slanted line (2026-11-18, bm__mu_4956234a6466 p4 under 4_1: 3 pt off level over 378 pt; one pixel row held 49 pt of
+    it a click) is followed as it drifts, a row up or down at a time, up to `PAGE_LINE_SLOPE`; the band sits on its
+    highest point, so the box never crosses it."""
+    import cv2
+    import numpy as np
+    z = ENCLOSE_ZOOM
+    doc = pymupdf.open(str(blank))
+    try:
+        pg = doc[page - 1]
+        clip = pymupdf.Rect(0, y - PAGE_LINE_BAND - 4, pg.rect.width, y + PAGE_LINE_BELOW + 2) & pg.rect
+        pix = pg.get_pixmap(matrix=pymupdf.Matrix(z, z), clip=clip, colorspace=pymupdf.csGRAY)
+        words = [w[:4] for w in pg.get_text("words") if "___" not in w[4]]
+    finally:
+        doc.close()
+    raw = (np.frombuffer(pix.samples, np.uint8).reshape(pix.h, pix.w) < INK).astype(np.uint8)
+    ink = cv2.dilate(raw, np.ones((1, 3), np.uint8))           # bridge a hairline's 1 px gaps along the row
+    px = int((x - clip.x0) * z)
+    if not 0 <= px < pix.w:
+        return None
+    def follow(r0: int, step: int) -> list[tuple[int, int]]:
+        """(row, column) along the line from the click's column, a row up or down allowed each column."""
+        out, r, c, miss = [], r0, px + step, 0
+        while 0 <= c < pix.w and miss <= 2:
+            nxt = next((rr for rr in (r, r - 1, r + 1) if 0 <= rr < pix.h and ink[rr, c]), None)
+            if nxt is None:
+                miss += 1
+            else:
+                r, miss = nxt, 0
+                out.append((r, c))
+            c += step
+        return out
+    path = None
+    for r in range(max(int((y - clip.y0 - 2) * z), 0), min(int((y - clip.y0 + PAGE_LINE_BELOW) * z), pix.h)):
+        if not ink[r, px]:
+            continue
+        pts = follow(r, -1)[::-1] + [(r, px)] + follow(r, 1)        # the ink run through the click's column
+        a, b = pts[0][1], pts[-1][1]
+        rows = [q for q, _ in pts]
+        solid = np.mean([raw[max(q - 1, 0):q + 2, c].any() for q, c in pts]) * len(pts) / (b - a + 1)
+        if (b - a) / z >= PAGE_LINE_MIN_W and solid >= 0.85 \
+                and (max(rows) - min(rows)) <= PAGE_LINE_SLOPE * (b - a) + 2:     # a rule, not a row of text
+            path = pts
+            break
+    if path is None:
+        return None
+    a, b = path[0][1], path[-1][1]
+    r = min(q for q, _ in path)                                 # the line's highest point: the band sits on it
+    line_y, x0, x1 = clip.y0 + r / z, clip.x0 + a / z, clip.x0 + b / z
+    top = line_y - PAGE_LINE_BAND
+    for rr in range(r - 2, max(int((top - clip.y0) * z), 0), -1):  # a rule above, over half the line: the band's top
+        if ink[max(rr - 1, 0):rr + 2, a:b + 1].max(axis=0).mean() > 0.5:
+            top = clip.y0 + (rr + 1) / z
+            break
+    segs = [(x0, x1)]
+    for w in words:
+        if w[2] <= x0 or w[0] >= x1 or w[3] <= top or w[1] >= line_y:
+            continue
+        if w[3] >= line_y - 4 or (w[1] + w[3]) / 2 > top + 0.5 * (line_y - top):   # sits on the line: cut there
+            segs = [s for s0, s1 in segs for s in ((s0, min(s1, w[0] - 1)), (max(s0, w[2] + 1), s1)) if s[1] > s[0]]
+        else:                                                   # above the writing space: the band starts under it
+            top = max(top, w[3] + 0.5)
+    t, bot = int((top - clip.y0) * z), r
+    if bot - t >= 2:                                            # printed lines crossing most of the band: cell walls
+        cols = ink[t:bot, :].mean(axis=0) > 0.6
+        walls = [clip.x0 + c / z for c in np.nonzero(cols)[0] if a + 2 < c < b - 2]
+        for wx in walls:
+            segs = [s for s0, s1 in segs for s in ((s0, min(s1, wx - 0.5)), (max(s0, wx + 0.5), s1)) if s[1] > s[0]]
+    seg = next((s for s in segs if s[0] <= x <= s[1]), None)
+    if seg is None or seg[1] - seg[0] < 3 or line_y - top < 3:
+        return None
+    return [round(seg[0], 2), round(top, 2), round(seg[1], 2), round(line_y, 2)]
+
+
 def propose(ctx: Context, page: int, rect: Optional[list[float]] = None, sid: Optional[str] = None,
             taken_extra: set[str] = frozenset(), dismissed: Iterable = (), from_page: bool = False) -> dict:
     """Proposed field(s) for a drawn area (`rect`) or a suggestion (`sid`), with notes on what the area holds
@@ -953,6 +1041,8 @@ def propose(ctx: Context, page: int, rect: Optional[list[float]] = None, sid: Op
             if point and ctx.blank:                        # a click on nothing known: the printed box around it
                 x, y = (sel[0] + sel[2]) / 2, (sel[1] + sel[3]) / 2
                 box = line_at(ctx, page, x, y) if from_page else None
+                if box is None and from_page:              # Option-click: any printed line, read off the page
+                    box = page_line_band(ctx.blank, page, x, y)
                 if box is not None:                        # Option-click: the line first
                     geom = "underline"
                     notes.append("the band above the underline at the click")
