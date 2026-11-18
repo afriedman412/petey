@@ -114,13 +114,19 @@ UNDER_GAP = 4.0                 # pt under an underline its own caption starts w
 LINE_REACH = 6.0                # pt above an underline's band a click still takes the line (a click that finds no box)
 ENCLOSE_PAD = 1.0               # pt the white inside is grown by, out to the printed outline (a checkbox widget covers
                                 # its square's outline: the inside alone was 56% of the widget's area on 109 corpus boxes)
+OPEN_RULE = 8.0                 # pt a printed mark must run along a side to count as that side's line (letters are shorter)
+OPEN_ENDS = 3.0                 # pt the two lines beside an open side may stop apart and still close it
 
 
-def enclosed_box(blank: Path, page: int, x: float, y: float) -> Optional[list[float]]:
+def enclosed_box(blank: Path, page: int, x: float, y: float, open_side: bool = False) -> Optional[list[float]]:
     """The printed box a click at (x, y) falls inside, read off the page (Andrew, 2026-10-27: "in the add/remove page you
     click inside a small box and it automatically selects that box as a field to add", for fields neither the form layer
     nor the finder has): the white area around the click filled out to the printed lines, its bounds in points. None
-    when the fill reaches the edge of the area searched (an open blank on an underline, the page margin)."""
+    when the fill reaches the edge of the area searched (an open blank on an underline, the page margin).
+
+    `open_side` (2026-11-17: "interpret a cell with one open side as a cell when clicking", lib__irs_1040_sch_eic 1_38:
+    the rules above and below the Child 3 column run to the content edge with no line at the right): when the fill gets
+    out, a cell printed on three sides is closed where the two lines beside its open side stop (`_close_open_side`)."""
     import cv2
     import numpy as np
     doc = pymupdf.open(str(blank))
@@ -143,14 +149,70 @@ def enclosed_box(blank: Path, page: int, x: float, y: float) -> Optional[list[fl
             return None
         k = np.argmin((xs - min(px, 8)) ** 2 + (ys - min(py, 8)) ** 2)
         px, py = max(px - 8, 0) + int(xs[k]), max(py - 8, 0) + int(ys[k])
-    white = (1 - ink) * 255
-    mask = np.zeros((pix.h + 2, pix.w + 2), np.uint8)
-    _n, _img, _mask, (bx, by, bw, bh) = cv2.floodFill(white, mask, (px, py), 128, flags=4)
-    if bx <= 0 or by <= 0 or bx + bw >= pix.w or by + bh >= pix.h:
+    def fill(marks):
+        mask = np.zeros((pix.h + 2, pix.w + 2), np.uint8)
+        _n, _img, _mask, (bx, by, bw, bh) = cv2.floodFill((1 - marks) * 255, mask, (px, py), 128, flags=4)
+        return None if bx <= 0 or by <= 0 or bx + bw >= pix.w or by + bh >= pix.h else (bx, by, bw, bh)
+    got = fill(ink)
+    if got is None and open_side and (closed := _close_open_side(ink, px, py)) is not None:
+        got = fill(closed)
+    if got is None:
         return None                                             # not enclosed: the fill got out
+    bx, by, bw, bh = got
     z, d = ENCLOSE_ZOOM, ENCLOSE_PAD
     box = [clip.x0 + bx / z - d, clip.y0 + by / z - d, clip.x0 + (bx + bw) / z + d, clip.y0 + (by + bh) / z + d]
     return [round(v, 2) for v in _past_caption(box, words, x, y)]
+
+
+def _side_line(ink, px: int, py: int, dx: int, dy: int) -> Optional[int]:
+    """How far (px) from the click the first printed line lies going (dx, dy): a mark running at least `OPEN_RULE` pt
+    across the way looked (a rule, not a letter); None when the image edge comes first."""
+    h, w = ink.shape
+    half = int(OPEN_RULE * ENCLOSE_ZOOM / 2)
+    x, y, n = px, py, 0
+    while 0 <= x < w and 0 <= y < h:
+        if ink[y, x]:
+            run = ink[y, max(x - half, 0):x + half + 1] if dy else ink[max(y - half, 0):y + half + 1, x]
+            if run.all():
+                return n
+        x, y, n = x + dx, y + dy, n + 1
+    return None
+
+
+def _line_end(ink, x: int, y: int, dx: int, dy: int) -> int:
+    """Where the printed line through (x, y) stops going (dx, dy): its last inked px along the way (x or y)."""
+    h, w = ink.shape
+    last = x if dx else y
+    while 0 <= x < w and 0 <= y < h and (ink[max(y - 1, 0):y + 2, x].any() if dx else ink[y, max(x - 1, 0):x + 2].any()):
+        last = x if dx else y
+        x, y = x + dx, y + dy
+    return last
+
+
+def _close_open_side(ink, px: int, py: int):
+    """`ink` with the open side of a cell printed on three sides drawn in: the click has a line on exactly three sides,
+    and the two lines beside the open one stop within `OPEN_ENDS` pt of each other; the side is drawn where the nearer
+    one stops. None otherwise."""
+    dirs = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
+    d = {k: _side_line(ink, px, py, *v) for k, v in dirs.items()}
+    open_ = [k for k, v in d.items() if v is None]
+    if len(open_) != 1:
+        return None
+    side = open_[0]
+    dx, dy = dirs[side]
+    if dx:                                       # the lines above and below, followed to where they stop
+        ends = [_line_end(ink, px, py - d["up"], dx, 0), _line_end(ink, px, py + d["down"], dx, 0)]
+    else:                                        # the lines left and right
+        ends = [_line_end(ink, px - d["left"], py, 0, dy), _line_end(ink, px + d["right"], py, 0, dy)]
+    if abs(ends[0] - ends[1]) > OPEN_ENDS * ENCLOSE_ZOOM:
+        return None
+    at = min(ends) if dx + dy > 0 else max(ends)
+    out = ink.copy()
+    if dx:
+        out[py - d["up"]:py + d["down"] + 1, max(at - 1, 0):at + 2] = 1
+    else:
+        out[max(at - 1, 0):at + 2, px - d["left"]:px + d["right"] + 1] = 1
+    return out
 
 
 def _past_caption(box: list[float], words: list, x: float, y: float) -> list[float]:
@@ -894,7 +956,7 @@ def propose(ctx: Context, page: int, rect: Optional[list[float]] = None, sid: Op
                 if box is not None:                        # Option-click: the line first
                     geom = "underline"
                     notes.append("the band above the underline at the click")
-                elif (box := enclosed_box(ctx.blank, page, x, y)) is not None:
+                elif (box := enclosed_box(ctx.blank, page, x, y, open_side=True)) is not None:
                     notes.append("the printed box around the click")
                 elif not from_page and (box := line_at(ctx, page, x, y)) is not None:
                     geom = "underline"                     # or the line the click is on or just above
