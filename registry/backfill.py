@@ -26,6 +26,8 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import registry as R
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 ROOT = R.ROOT
 
 # ── ExtractBench schema-title / case-id → form_id mapping ────────────
@@ -184,7 +186,7 @@ def mtime(p: Path) -> str:
 def bpt_header(path: Path) -> dict:
     """Parse a .bpt's YAML; fall back to regex on the first lines."""
     try:
-        data = yaml.safe_load(path.read_text())
+        data = yaml.load(path.read_text(), Loader=_LOADER)
         if isinstance(data, dict):
             return data
     except Exception:

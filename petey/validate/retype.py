@@ -38,6 +38,8 @@ from petey.synth.local import widget_limits
 from petey.label import xfa as xfa_mod
 from petey.label.auto_label import _description_from_tooltip
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 PART_TYPES = {"date_month", "date_day", "date_year", "id_part"}
 NARROW_PT = 28.0
 WIDE_PT = 120.0
@@ -346,7 +348,7 @@ def main() -> int:
     total: collections.Counter = collections.Counter()
     per_form: dict[str, dict] = {}
     for p in paths:
-        bp = yaml.safe_load(p.read_text(encoding="utf-8"))
+        bp = yaml.load(p.read_text(encoding="utf-8"), Loader=_LOADER)
         if not bp or "fields" not in bp:
             continue
         blank = resolve_blank(bp)

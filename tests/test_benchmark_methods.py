@@ -73,11 +73,11 @@ class TestPrintedOnTheBlueprint:
         rec = tmp_path / "field_types.json"
         out = pf.confirm("bm__x__p1", ["1_1"], record=rec, key_dir=tmp_path, real=real)
         assert out["printed"] == ["1_1"] and moved == [("bm__x", True)]
-        f = yaml.safe_load(real.read_text())["fields"]
+        f = yaml.load(real.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))["fields"]
         assert f["sig"]["x_petey_printed"]["source"] == "printed_sheet" and "x_petey_printed" not in f["nm"]
         assert list(pf.load(rec)) == ["bm__x__p1"]
         out = pf.confirm("bm__x__p1", [], record=rec, key_dir=tmp_path, real=real)          # unmarked: taken off
-        assert out["printed"] == [] and "x_petey_printed" not in yaml.safe_load(real.read_text())["fields"]["sig"]
+        assert out["printed"] == [] and "x_petey_printed" not in yaml.load(real.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))["fields"]["sig"]
         with pytest.raises(ValueError):
             pf.confirm("bm__x__p1", ["1_3"], record=rec, key_dir=tmp_path, real=real)    # a checkbox is never printed
 
@@ -92,7 +92,7 @@ class TestPrintedOnTheBlueprint:
         assert pf.set_field("bm__x", "nm", True, real) == ["nm: printed (hand-written)"]
         assert real.read_text() == before                       # the blueprint waits for Save
         copy = draft.working("bm__x", real)
-        assert copy != real and yaml.safe_load(copy.read_text())["fields"]["nm"]["x_petey_printed"]["source"] == "review"
+        assert copy != real and yaml.load(copy.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))["fields"]["nm"]["x_petey_printed"]["source"] == "review"
         assert pf.set_field("bm__x", "nm", True, real) == []    # already printed: nothing
         with pytest.raises(ValueError):
             pf.set_field("bm__x", "yes", True, real)

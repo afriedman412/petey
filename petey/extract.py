@@ -45,6 +45,8 @@ from typing import Any, Optional
 import pymupdf
 import yaml
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 try:
     import tesserocr
     from PIL import Image
@@ -459,7 +461,7 @@ def _coerce_typed(
 
 
 def load_blueprint(path: Path) -> dict:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return yaml.load(path.read_text(encoding="utf-8"), Loader=_LOADER)
 
 
 def _extract_widget(

@@ -34,6 +34,8 @@ import yaml
 from petey.models import model_for
 from petey.paths import RUNS
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 DEFAULT_MODEL = model_for("reader")
 CACHE = RUNS / "_petey_cache"
 MAX_FIELDS_PER_CALL = 120
@@ -393,7 +395,7 @@ def main() -> int:
         load_dotenv(find_dotenv(usecwd=True))
     except ImportError:
         pass
-    bpt = yaml.safe_load(args.blueprint.read_text(encoding="utf-8"))
+    bpt = yaml.load(args.blueprint.read_text(encoding="utf-8"), Loader=_LOADER)
     values = extract_llm(bpt, args.pdf, parser=args.parser, model=args.model)
     text = json.dumps(values, indent=2, default=str)
     if args.output:

@@ -603,7 +603,7 @@ def save(res: dict, bpt: Path, *, stamp: bool = True) -> Path:
     """Write the record and, unless `stamp` is False, `x_petey_page_check` on the blueprint: when, model, prompt
     version, counts, and where the record is. The stamp travels with copies of the blueprint (a loop's run dir), so
     the witness finds the record from any copy; it changes the file's sha, which hand review reads as stale."""
-    bp = yaml.safe_load(bpt.read_text(encoding="utf-8")) or {}
+    bp = yaml.load(bpt.read_text(encoding="utf-8"), Loader=_LOADER) or {}
     out = record_path(bpt, bp)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1, ensure_ascii=False))

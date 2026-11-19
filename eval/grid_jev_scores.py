@@ -13,6 +13,8 @@ from petey.validate import grid_check as gc, grid_naming as G
 import petey_dataset as D
 from petey.validate.jev_page import PRICE
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def main() -> int:
     prefixes = tuple(sys.argv[1:]) or ("bm__", "fl__")
@@ -23,7 +25,7 @@ def main() -> int:
         if not bid.startswith(prefixes):
             continue
         try:
-            bp = yaml.safe_load(open(D.working_path(bid, paths)))
+            bp = yaml.load(open(D.working_path(bid, paths)), Loader=_LOADER)
         except Exception:
             continue
         for g in G.grids(bp, blocks=False):

@@ -60,6 +60,8 @@ from petey.validate import page_check as pc  # noqa: E402
 from petey.validate.jev_is_field import CRITERIA, PER_REQUEST, QUESTION  # noqa: E402
 from petey.validate.jev_page import LIMITS, MODEL, PRICE, _key, ask_split, image_ref  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 KEEP = 0.6           # Jev's is-it-a-field score kept (2026-10-15, non-IRS set: 96% of real boxes, 34% of false)
 BOX_CACHE = None     # a scratch finder cache when a finder_experiment patch is on (`--patch`), so the library's
                      # caches under runs/_gen_cache/boxes never see patched boxes
@@ -598,7 +600,7 @@ def run_pair(fid: str, raw: Path, twin: Path, truth: Path | None, workers: int) 
            "boxes_after": box_structure(widgets, bp),
            "tables_vs_twin": score_tables(raw, twin, info, widgets)}
     if truth is not None:
-        rec["groups_vs_validated"] = score_groups(bp, yaml.safe_load(truth.read_text(encoding="utf-8")) or {})
+        rec["groups_vs_validated"] = score_groups(bp, yaml.load(truth.read_text(encoding="utf-8"), Loader=_LOADER) or {})
     return rec
 
 

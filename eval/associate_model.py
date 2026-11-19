@@ -25,6 +25,8 @@ from petey.paths import RUNS
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from petey.validate.associate import KINDS, _box  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 MODEL = "claude-opus-5"
 SYSTEM = """You organize the fields of a fillable form into associations.
 
@@ -138,7 +140,7 @@ def main() -> int:
     client = make_client(args.model)
     for bid in args.ids:
         src = next((RUNS / "associations" / f"{bid}__standardized").glob("*.bpt"))
-        bp = yaml.safe_load(src.read_text())
+        bp = yaml.load(src.read_text(), Loader=_LOADER)
         fields = {n: s for n, s in bp["fields"].items() if isinstance(s, dict)}
         rule = bp.get("x_petey_associations") or []
         raw, usage = ask(client, args.model, bp, rule)

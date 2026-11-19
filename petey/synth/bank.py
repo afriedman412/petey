@@ -41,6 +41,8 @@ import yaml
 
 from petey.synth.local import _words
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 BANK_PATH = Path(__file__).with_name("bank.yaml")
 _PT_PER_CHAR = 5.5   # a 9-10pt form font, roughly
 
@@ -65,7 +67,7 @@ def load_bank(path: Path = BANK_PATH) -> dict:
         if isinstance(v, (datetime.date, datetime.datetime)):
             return v.isoformat()[:10]
         return v
-    return _str(yaml.safe_load(path.read_text(encoding="utf-8")))
+    return _str(yaml.load(path.read_text(encoding="utf-8"), Loader=_LOADER))
 
 
 # ------------------------------------------------------------- helpers

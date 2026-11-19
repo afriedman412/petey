@@ -36,6 +36,8 @@ from petey.validate import witness as W
 from petey.validate.field_chain import _page_lines
 from petey.validate.retype import resolve_blank
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 URL = "https://api.typesafe.ai/v1/systemone"
 MODEL = "jev-1.14.0"           # pinned (an alias moves when a release ships); images need 1.13+
 LIMITS = (1568, 2_458_624)     # Jev's image limits: long edge px, total px
@@ -137,7 +139,7 @@ def image_ref(png: bytes, kind: str = "page") -> str:
 
 def requests(bpt: Path, *, text: bool = True) -> list[tuple[int, dict, dict[str, bytes], dict[str, tuple[str, str]]]]:
     """(page, body, {ref: png}, {question id: (field, 'name_fits' | 'one_question')}) per request."""
-    bp = yaml.safe_load(Path(bpt).read_text())
+    bp = yaml.load(Path(bpt).read_text(), Loader=_LOADER)
     blank = resolve_blank(bp)
     rows = pc.numbered(bp)
     ev = states(Path(bpt)) if text else {}

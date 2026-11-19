@@ -38,6 +38,8 @@ from belongs_to_fixture import BEFORE  # noqa: E402
 
 from petey.validate.retype import resolve_blank  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 ROW_GAP = 220          # pt between boxes on one row
 STACK_GAP = 30         # pt between stacked boxes
 MIN_RULE = 14          # pt: shorter strokes are box outlines or glyph bits, not dividers
@@ -362,8 +364,8 @@ def main() -> int:
         rec = Path("runs/hand_review") / f"{bid}.json"
         if not bpt or not rec.exists():
             continue
-        before = yaml.safe_load(bpt.read_text())
-        after = yaml.safe_load(Path(json.loads(rec.read_text())["blueprint"]).read_text())
+        before = yaml.load(bpt.read_text(), Loader=_LOADER)
+        after = yaml.load(Path(json.loads(rec.read_text())["blueprint"]).read_text(), Loader=_LOADER)
         blank = resolve_blank(before)
         pred = groups(before, blank)
         tr = truth(before, after)

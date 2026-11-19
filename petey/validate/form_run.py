@@ -46,6 +46,8 @@ from petey.models import model_for, overrides
 from petey.paths import BLUEPRINTS, RUNS
 from petey.validate import field_ids, page_check
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 E = RUNS / "judge_eval"
 WORK, OUT, RECORDS = E / "work", E / "blueprints", E / "form_runs"
 UNSTABLE = ("review cap", "max iterations")
@@ -267,7 +269,7 @@ def run(form: str, blank: Path, *, reloop: bool = False, library: bool = True, s
                            + (["--structure", structure] if structure else []) + (["--names", names] if names else []))
         if r.returncode or not work.exists():
             raise SystemExit(f"{form}: label failed (exit {r.returncode})")
-        bp0 = yaml.safe_load(work.read_text(encoding="utf-8")) or {}
+        bp0 = yaml.load(work.read_text(encoding="utf-8"), Loader=_LOADER) or {}
         res = page_check.check(work, model=first_model, log=log)
         verdicts0 = res["fields"]
         check0 = {k: res.get(k) for k in RUN_KEYS}
@@ -289,7 +291,7 @@ def run(form: str, blank: Path, *, reloop: bool = False, library: bool = True, s
         """Record the round, then check what it changed and the neighbours (`round_check`); the new verdicts go into
         the round, where the next round's reviewer finds them; a new name / type flag on a field the reviewer
         already judged reopens it."""
-        bpr = yaml.safe_load(bp_path.read_text(encoding="utf-8")) or {}
+        bpr = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER) or {}
         spot, info = round_check(bpr, bp_path, rec, loop_model, log)
         r = rec.add_round(bpr, loop_rec, page_check=spot, page_check_run=info)
         flagged = {n for n, v in spot.items() if v.get("verdict") == "flag"}
@@ -303,7 +305,7 @@ def run(form: str, blank: Path, *, reloop: bool = False, library: bool = True, s
                      rebuild_set=rebuild_set)
 
     # final: anything the last round left unchecked (normally nothing)
-    bp = yaml.safe_load(work.read_text(encoding="utf-8")) or {}
+    bp = yaml.load(work.read_text(encoding="utf-8"), Loader=_LOADER) or {}
     final, run_info = round_check(bp, work, rec, loop_model, log)
     stop = result.get("stop") or ""
     stable = not result["status"].startswith("blocked") and not stop.startswith(UNSTABLE)
@@ -322,7 +324,7 @@ def run(form: str, blank: Path, *, reloop: bool = False, library: bool = True, s
                          "rounds": len(rec.data["rounds"]) - 1, "review_rounds": result.get("review_rounds"),
                          "when": _now()}
     out = OUT / f"{form}.bpt"
-    if out.exists() and "x_petey_run" not in (yaml.safe_load(out.read_text(encoding="utf-8")) or {}):
+    if out.exists() and "x_petey_run" not in (yaml.load(out.read_text(encoding="utf-8"), Loader=_LOADER) or {}):
         # a side copy made before form_run (an earlier batch): kept beside the work copy, out of the review page
         out.replace(WORK / f"{form}.before_form_run.bpt")
     _dump(bp, out)

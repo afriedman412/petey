@@ -20,6 +20,8 @@ import yaml
 from petey.paths import RUNS
 from petey.validate import form_run, page_check
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def fix(path, dry: bool) -> int:
     rec = json.loads(path.read_text())
@@ -47,7 +49,7 @@ def fix(path, dry: bool) -> int:
         path.write_text(json.dumps(rec, indent=1, ensure_ascii=False, default=str))
         bpt = RUNS.parent / ((rec.get("result") or {}).get("bpt") or "")
         if bpt.is_file():
-            bp = yaml.safe_load(bpt.read_text(encoding="utf-8")) or {}
+            bp = yaml.load(bpt.read_text(encoding="utf-8"), Loader=_LOADER) or {}
             cur = page_check.verdicts(bp)
             if bp.get("x_petey_page_check"):
                 bp["x_petey_page_check"]["flagged"] = sum(1 for v in cur.values() if v.get("verdict") == "flag")

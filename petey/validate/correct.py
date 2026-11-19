@@ -101,6 +101,9 @@ import yaml
 from petey.validate.name_sources import is_readable, leaf
 
 from petey.paths import RUNS, BLUEPRINTS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 HERE = Path(__file__).resolve().parent
 
 # Shared with worklist.py: below this ratio two strings are genuinely
@@ -133,7 +136,7 @@ def load_cases(run_dir: Path) -> Optional[tuple[dict, list[tuple[dict, dict]]]]:
     if not bp_path.exists() or not cases:
         return None
     try:
-        bp = yaml.safe_load(bp_path.read_text(encoding="utf-8"))
+        bp = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER)
     except Exception:
         return None
     if not isinstance(bp, dict) or "fields" not in bp:
@@ -667,7 +670,7 @@ def apply_rebinds(bp_path: Path, rebinds: list[dict]) -> int:
     is preserved as `<name>.bpt.bak` so a bad correction is recoverable
     without going through git.
     """
-    bp = yaml.safe_load(bp_path.read_text(encoding="utf-8"))
+    bp = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER)
     fields = bp["fields"]
     # Snapshot every widget block by path before mutating, so a rotation
     # does not read a value it has already overwritten.

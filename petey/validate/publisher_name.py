@@ -48,6 +48,9 @@ from petey.validate.correct import (_ABBREV, _STOP, _SUFFIX_WORDS, _tokens,
 # than it buys reach (see oracle_null.py).
 
 from petey.paths import BLUEPRINTS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 _ORDINAL_BOUNDARY = re.compile(
     r"(?<=[A-Za-z])(?=[0-9])|(?<=[0-9])(?=[A-Za-z])")
 
@@ -175,7 +178,7 @@ def _vocab() -> set[str]:
     counts: collections.Counter = collections.Counter()
     for bpf in (BLUEPRINTS).glob("*.bpt"):
         try:
-            bp = yaml.safe_load(bpf.read_text(encoding="utf-8"))
+            bp = yaml.load(bpf.read_text(encoding="utf-8"), Loader=_LOADER)
         except Exception:
             continue
         if not isinstance(bp, dict):
@@ -465,7 +468,7 @@ def _report_blocks(args) -> int:
     ex: list[tuple[str, str, str, int, int]] = []
     for bpf in sorted(args.dir.glob("*.bpt")):
         try:
-            bp = yaml.safe_load(bpf.read_text(encoding="utf-8"))
+            bp = yaml.load(bpf.read_text(encoding="utf-8"), Loader=_LOADER)
         except Exception:
             continue
         if not isinstance(bp, dict):
@@ -507,7 +510,7 @@ def _report_types(args) -> int:
     clashes: list[tuple[str, str, str, str, str]] = []
     for bpf in sorted(args.dir.glob("*.bpt")):
         try:
-            bp = yaml.safe_load(bpf.read_text(encoding="utf-8"))
+            bp = yaml.load(bpf.read_text(encoding="utf-8"), Loader=_LOADER)
         except Exception:
             continue
         if not isinstance(bp, dict):
@@ -571,7 +574,7 @@ def _report_derived(args) -> int:
     diffs: list[tuple[str, str, str, str]] = []
     for bpf in sorted(args.dir.glob("*.bpt")):
         try:
-            bp = yaml.safe_load(bpf.read_text(encoding="utf-8"))
+            bp = yaml.load(bpf.read_text(encoding="utf-8"), Loader=_LOADER)
         except Exception:
             continue
         if not isinstance(bp, dict):
@@ -636,7 +639,7 @@ def main() -> int:
         collections.defaultdict(list))
     for bpf in sorted(args.dir.glob("*.bpt")):
         try:
-            bp = yaml.safe_load(bpf.read_text(encoding="utf-8"))
+            bp = yaml.load(bpf.read_text(encoding="utf-8"), Loader=_LOADER)
         except Exception:
             continue
         if not isinstance(bp, dict):

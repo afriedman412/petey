@@ -36,6 +36,8 @@ from petey.locate.acroform import enumerate_widgets
 from petey.paths import BLUEPRINTS
 from petey.validate.retype import resolve_blank
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def expand_blueprint(bp: dict, blank: Path) -> collections.Counter:
     changes: collections.Counter = collections.Counter()
@@ -178,7 +180,7 @@ def main() -> int:
     total: collections.Counter = collections.Counter()
     per_form: dict[str, dict] = {}
     for p in paths:
-        bp = yaml.safe_load(p.read_text(encoding="utf-8"))
+        bp = yaml.load(p.read_text(encoding="utf-8"), Loader=_LOADER)
         if not bp or "fields" not in bp:
             continue
         blank = resolve_blank(bp)

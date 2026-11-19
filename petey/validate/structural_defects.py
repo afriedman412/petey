@@ -51,6 +51,9 @@ import pymupdf
 import yaml
 
 from petey.paths import REPO, BLUEPRINTS, SOURCE_PDFS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 
@@ -190,7 +193,7 @@ def main() -> int:
         if args.form and args.form not in bpt.stem:
             continue
         try:
-            bp = yaml.safe_load(bpt.read_text())
+            bp = yaml.load(bpt.read_text(), Loader=_LOADER)
         except Exception:
             totals["unparseable"] += 1
             continue

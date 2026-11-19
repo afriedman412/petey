@@ -27,6 +27,8 @@ import yaml
 
 from petey.paths import BLUEPRINTS, RUNS, SOURCE_PDFS
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 DEFAULT_MODEL = "claude-sonnet-4-6"
 
 
@@ -46,7 +48,7 @@ def cache_key(pdf_bytes: bytes, model: str, prefix: str, index: int = 0,
 
 
 def resolve_blank(bpt_path: Path) -> Path | None:
-    bp = yaml.safe_load(bpt_path.read_text(encoding="utf-8")) or {}
+    bp = yaml.load(bpt_path.read_text(encoding="utf-8"), Loader=_LOADER) or {}
     src = bp.get("source_pdf")
     if not src:
         return None

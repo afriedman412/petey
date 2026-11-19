@@ -27,6 +27,9 @@ from pathlib import Path
 import yaml
 
 from petey.paths import REPO, RUNS, BLUEPRINTS, SOURCE_PDFS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 
@@ -38,7 +41,7 @@ def ready_targets() -> list[tuple[str, Path]]:
     out = []
     for p in sorted((BLUEPRINTS).glob("*.bpt")):
         try:
-            bp = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            bp = yaml.load(p.read_text(encoding="utf-8"), Loader=_LOADER) or {}
         except Exception:
             continue
         src = bp.get("source_pdf")

@@ -17,6 +17,8 @@ from pathlib import Path
 
 import yaml
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def _by_path(bp: dict) -> dict[str, tuple[str, dict]]:
     out = {}
@@ -101,10 +103,10 @@ def main() -> int:
     ap.add_argument("--emitted", required=True, type=Path)
     ap.add_argument("--committed", type=Path)
     args = ap.parse_args()
-    emitted = yaml.safe_load(args.emitted.read_text())
+    emitted = yaml.load(args.emitted.read_text(), Loader=_LOADER)
     print(f"== {args.emitted.name}: {summarize_emitted(emitted)}")
     if args.committed:
-        committed = yaml.safe_load(args.committed.read_text())
+        committed = yaml.load(args.committed.read_text(), Loader=_LOADER)
         cc = collections.Counter()
         for s in committed["fields"].values():
             cc["fields"] += 1

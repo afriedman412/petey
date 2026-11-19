@@ -197,7 +197,7 @@ def chain_for_run(run_dir: Path, case: str = "case_001_intact") -> dict[str, dic
     bp_path = run_dir / "blueprint.bpt"
     if not bp_path.exists():
         return {}
-    bpt = yaml.safe_load(bp_path.read_text(encoding="utf-8")) or {}
+    bpt = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
     try:
         blank = resolve_blank(bpt)
     except Exception:

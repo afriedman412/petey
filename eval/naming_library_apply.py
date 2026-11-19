@@ -29,6 +29,8 @@ from petey import naming  # noqa: E402
 from petey.paths import RUNS  # noqa: E402
 from petey.validate import draft  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 OUT = RUNS / "naming_2026-10-24"
 BEFORE = OUT / "before"
 RECORDS = OUT / "records_before"
@@ -37,7 +39,7 @@ OTHER_RECORDS = (RUNS / "group_review", RUNS / "field_add")
 
 
 def _load(p: Path) -> dict:
-    return yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    return yaml.load(p.read_text(encoding="utf-8"), Loader=_LOADER) or {}
 
 
 def _dump(bp: dict, p: Path) -> None:

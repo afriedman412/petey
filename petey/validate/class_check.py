@@ -28,6 +28,8 @@ from petey.paths import BLUEPRINTS, RUNS
 from petey.synth.boxes import match_rect
 from petey.synth.classify import CLASS_FAMILY, SEMANTIC_TO_CLASS, classify_form
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 _TYPE_CLASS = {"date": "date", "number": "money", "integer": "count", "boolean": "option",
                "category": "option", "multi_category": "option"}
 _CONTROL_CLASSES = {"option", "yes_no", "choice", "checkbox", "mark"}
@@ -141,7 +143,7 @@ def main() -> int:
     args = ap.parse_args()
     from petey.validate.retype import resolve_blank
     bpt_path = args.bpt or BLUEPRINTS / f"{args.form}.bpt"
-    bpt = yaml.safe_load(bpt_path.read_text(encoding="utf-8"))
+    bpt = yaml.load(bpt_path.read_text(encoding="utf-8"), Loader=_LOADER)
     blank = args.blank or resolve_blank(bpt)
     cmap = classify_form(blank, cache_only=True)
     if cmap is None:

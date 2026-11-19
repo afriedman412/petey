@@ -52,6 +52,8 @@ from petey_dataset import split_types
 from petey_dataset import load as _load, sha as _sha, blueprint_paths, page_sizes, working_path
 from petey.validate.retype import resolve_blank
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 OUT = RUNS / "group_review"
 DPI = 144                    # option boxes are 8-10 pt; the hand review's 110 dpi makes them 12 px targets
 OPTION_TYPES = ("checkbox", "radiobutton")
@@ -358,7 +360,7 @@ def field_captions(p: Path, name: str) -> dict:
     Groups): `suggest_captions` on the field's boxes; {"options": {key: {"caption"}}} for the captions that would
     change (locked ones kept), filled into the option boxes for the person to save."""
     from petey.validate.retype import resolve_blank
-    bp = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    bp = yaml.load(p.read_text(encoding="utf-8"), Loader=_LOADER) or {}
     spec = (bp.get("fields") or {}).get(name)
     if not isinstance(spec, dict) or not spec.get("widgets"):
         raise KeyError(name)

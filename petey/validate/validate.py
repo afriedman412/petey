@@ -586,7 +586,7 @@ def _run_rescore(
         print(f"[rescore] blueprint.bpt not found in {run_dir}")
         return 1
     import yaml
-    bpt = yaml.safe_load(bpt_path.read_text(encoding="utf-8"))
+    bpt = yaml.load(bpt_path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     from petey.validate.retype import resolve_blank
     blank_pdf = resolve_blank(bpt)   # for the class check; None when the blank is gone
     form_id = run_dir.name.rsplit("_", 2)[0]

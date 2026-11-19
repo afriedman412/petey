@@ -38,6 +38,8 @@ from petey.paths import RUNS
 from petey.validate import page_check
 from petey.validate.retype import resolve_blank
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 MODEL = "gemini-3.8-flash"
 OUT = RUNS / "judge_eval" / "blueprints"
 MARGIN_Y = 90                         # px above / below the group at the page check's ~200 dpi (~32 pt); full width,
@@ -105,7 +107,7 @@ def fix_form(form: str, *, model: str, client, dry: bool, log=print) -> dict:
     bpt = OUT / f"{form}.bpt"
     if not bpt.exists():
         return {"form": form, "skipped": "no blueprint"}
-    bp = yaml.safe_load(bpt.read_text(encoding="utf-8")) or {}
+    bp = yaml.load(bpt.read_text(encoding="utf-8"), Loader=_LOADER) or {}
     blank = resolve_blank(bp)
     names = flagged_groups(bp)
     if not names or blank is None:

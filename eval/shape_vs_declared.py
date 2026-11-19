@@ -20,6 +20,8 @@ import yaml
 from petey.paths import RUNS
 from petey.validate.score import _normalize_ground_truth, shape_mismatch
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def latest_runs(forms: list[str] | None) -> dict[str, Path]:
     latest: dict[str, Path] = {}
@@ -49,7 +51,7 @@ def main() -> int:
     total_fields = 0
     examples: dict[str, list] = collections.defaultdict(list)
     for form, d in sorted(runs.items()):
-        bpt = yaml.safe_load((d / "blueprint.bpt").read_text(encoding="utf-8"))
+        bpt = yaml.load((d / "blueprint.bpt").read_text(encoding="utf-8"), Loader=_LOADER)
         gt = json.loads((d / "case_001_intact" / "ground_truth.json").read_text())
         fields = bpt.get("fields", {})
         total_fields += len(fields)

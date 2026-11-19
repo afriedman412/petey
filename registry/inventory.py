@@ -19,6 +19,8 @@ from pathlib import Path
 
 import yaml
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 ROOT = Path(__file__).resolve().parent.parent
 
 db = sqlite3.connect(ROOT / "registry/registry.db")
@@ -52,7 +54,7 @@ def bpt_stats(path):
     if not p.exists():
         return None
     try:
-        d = yaml.safe_load(p.read_text())
+        d = yaml.load(p.read_text(), Loader=_LOADER)
     except Exception:
         return None
     f = d.get("fields") or {}

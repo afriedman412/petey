@@ -35,6 +35,8 @@ from petey.validate import provenance
 from petey.validate.retype import resolve_blank
 from petey.validate.validate import SETS_DIR, _bank_cache_path
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 GEN_CACHE = RUNS / "_gen_cache"
 BACKUP = GEN_CACHE / "_backup_frozen_2026-10-20"      # every file rewritten, as it was
 
@@ -51,7 +53,7 @@ def blank_of(manifest: dict):
         bp = RUNS / run / "blueprint.bpt"
         if bp.exists():
             try:
-                b = resolve_blank(yaml.safe_load(bp.read_text()) or {})
+                b = resolve_blank(yaml.load(bp.read_text(), Loader=_LOADER) or {})
             except Exception:
                 b = None
             if b is not None and Path(b).exists():

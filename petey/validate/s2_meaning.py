@@ -64,6 +64,9 @@ from petey.extract import extract, load_blueprint          # noqa: E402
 from petey.validate.shape_agree import index_by_path, normalize_value  # noqa: E402
 
 from petey.paths import REPO, RUNS, BLUEPRINTS, SOURCE_PDFS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 
@@ -204,7 +207,7 @@ def run_form(form: str, model: str) -> Optional[dict]:
     bp_path = BLUEPRINTS / f"{form}.bpt"
     if not bp_path.exists():
         return None
-    bp = yaml.safe_load(bp_path.read_text(encoding="utf-8"))
+    bp = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER)
     blank_name = bp.get("source_pdf")
     blank = SOURCE_PDFS / str(blank_name)
     if not blank.exists():

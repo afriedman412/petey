@@ -55,6 +55,9 @@ from petey.validate.shape_agree import (
 )
 
 from petey.paths import RUNS, BLUEPRINTS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 HERE = Path(__file__).resolve().parent
 
 # --- adjacency parameters -------------------------------------------------
@@ -467,7 +470,7 @@ def main() -> int:
         case = pick_case(form)
         if not bp_path.exists() or case is None:
             continue
-        bp = yaml.safe_load(bp_path.read_text(encoding="utf-8"))
+        bp = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER)
         gt = json.loads(case.read_text(encoding="utf-8"))
         all_clusters.extend(analyse_form(form, bp, gt))
 

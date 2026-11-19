@@ -61,6 +61,8 @@ import yaml
 
 from petey.synth.boxes import widget_key
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 REACHED_PATHS = {"acroform", "text_clip", "ocr", "acroform_empty", "ink", "empty"}   # empty: the rect was reached, nothing in it (2026-10-19)
 
 
@@ -622,7 +624,7 @@ def main() -> int:
     ap.add_argument("--report", type=Path, default=None)
     args = ap.parse_args()
 
-    bp = yaml.safe_load(args.bpt.read_text(encoding="utf-8"))
+    bp = yaml.load(args.bpt.read_text(encoding="utf-8"), Loader=_LOADER)
     gt = json.loads(args.ground_truth.read_text(encoding="utf-8"))
     ex = json.loads(args.extracted.read_text(encoding="utf-8"))
     meta = ex.pop("_meta", {}) or {}

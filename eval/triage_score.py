@@ -57,7 +57,7 @@ def page_verdicts(bid: str) -> dict:
         return best[1]
     from petey.validate.page_check import verdicts       # the judge-eval copies carry theirs in the blueprint
     import yaml
-    return verdicts(yaml.safe_load(Path(copies[0]).read_text())) if copies else {}
+    return verdicts(yaml.load(Path(copies[0]).read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))) if copies else {}
 
 
 def jev_scores(bids: list[str], workers: int) -> dict[tuple[str, str], float]:

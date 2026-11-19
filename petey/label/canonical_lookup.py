@@ -51,6 +51,9 @@ import yaml
 
 import petey_dataset
 from petey.paths import CANONICAL_LOOKUPS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 DEFAULT_OUT = CANONICAL_LOOKUPS
 DEFAULT_MODEL = "claude-sonnet-4-6"
 MAX_TOKENS = 32768
@@ -304,7 +307,7 @@ def load_blueprint(
     bpt_path: Path,
 ) -> tuple[dict, list[BlueprintField]]:
     """Load a .bpt YAML; return (full_doc, field_list)."""
-    doc = yaml.safe_load(bpt_path.read_text(encoding="utf-8"))
+    doc = yaml.load(bpt_path.read_text(encoding="utf-8"), Loader=_LOADER)
     if not isinstance(doc, dict):
         raise RuntimeError(
             f"{bpt_path} did not parse as a YAML mapping"

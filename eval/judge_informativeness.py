@@ -38,6 +38,8 @@ from petey.synth.boxes import match_rect, parse_rect_key  # noqa: E402
 from petey.validate import method_delta, review  # noqa: E402
 from petey.validate.name_caption import tokens  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 EVAL = Path("runs/judge_eval")
 FORMAT = {"numeric", "substring", "date_format", "punctuation", "boolean"}
 def class_boxes(case: Path) -> dict:
@@ -89,8 +91,8 @@ def cause_of(r: dict, spec: dict, box: dict, judge_vals: dict, gt_vals: dict) ->
 def analyse(form: str) -> dict:
     loop = json.loads((EVAL / f"{form}_loop.json").read_text())
     run = Path("runs") / loop["iterations"][0]["run"]
-    bp0 = yaml.safe_load((EVAL / "blueprints" / f"{form}_v0.bpt").read_text())
-    bp1 = yaml.safe_load((EVAL / "blueprints" / f"{form}.bpt").read_text())
+    bp0 = yaml.load((EVAL / "blueprints" / f"{form}_v0.bpt").read_text(), Loader=_LOADER)
+    bp1 = yaml.load((EVAL / "blueprints" / f"{form}.bpt").read_text(), Loader=_LOADER)
     fields0 = bp0.get("fields") or {}
     cases = sorted(run.glob("case_*_intact"))
     boxes = class_boxes(cases[0])

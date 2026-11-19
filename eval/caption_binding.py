@@ -4,6 +4,9 @@ Run from the repo root: PYTHONPATH=. python eval/caption_binding.py   (CPU MiniL
 import yaml, pymupdf, os, glob, collections, numpy as np, re, json, sys
 import onnxruntime as ort
 from petey.label import retrieve
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 class CpuEmbedder(retrieve.Embedder):
     def __init__(self):
         super().__init__()
@@ -28,7 +31,7 @@ def caption_for(rect, lines):
     return best
 rows=[]; per_form=collections.defaultdict(lambda:[0,0]); tooltips=0
 for bp in sorted(glob.glob('blueprints/*.bpt')):
-    b=yaml.safe_load(open(bp)); src=pdf_by_name.get(b.get('source_pdf') or '')
+    b=yaml.load(open(bp), Loader=_LOADER); src=pdf_by_name.get(b.get('source_pdf') or '')
     if not src: continue
     try: doc=pymupdf.open(src)
     except Exception: continue

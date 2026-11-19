@@ -33,6 +33,8 @@ import yaml
 from petey.paths import REPO, RUNS
 from petey.validate import witness
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 TEXT_WITNESSES = ("publisher", "page", "classifier")
 
 # fields the person flagged or corrected for their name: a swap, a box one row off, a wrong neighbour's name
@@ -117,7 +119,7 @@ def _at_base(bpt: Path) -> dict | None:
     except ValueError:
         return None
     r = subprocess.run(["git", "show", f"{BASE}:{rel}"], cwd=REPO, capture_output=True, text=True)
-    return (yaml.safe_load(r.stdout) or {}) if r.returncode == 0 else None
+    return (yaml.load(r.stdout, Loader=_LOADER) or {}) if r.returncode == 0 else None
 
 
 def _kind(bid: str, spec: dict, was: str, props: dict) -> str:
@@ -162,7 +164,7 @@ def before_copy(bid: str, bpt: Path) -> tuple[Path, dict[str, str | None], dict[
     From git: the blueprint at `BASE` with its own hand renames undone (FAA 8710's were made that morning), each
     current field matched to the base field holding the same widgets. A rename's kind is 'wrong' when either step
     (before the base, after it) was. Forms not in git (the judge-eval side copies) undo `x_petey_hand_edit`."""
-    now = (yaml.safe_load(bpt.read_text(encoding="utf-8")) or {}).get("fields") or {}
+    now = (yaml.load(bpt.read_text(encoding="utf-8"), Loader=_LOADER) or {}).get("fields") or {}
     base = _at_base(bpt)
     pp = RUNS / "claude_pass" / "proposals" / f"{bid}.json"
     props = {c.get("field"): c for c in json.loads(pp.read_text())["changes"]} if pp.exists() else {}
@@ -171,7 +173,7 @@ def before_copy(bid: str, bpt: Path) -> tuple[Path, dict[str, str | None], dict[
         kinds = {n: _kind(bid, now[n], w, props) for n, w in old.items()}
         if not old:
             return bpt, {}, {}
-        bp = yaml.safe_load(bpt.read_text(encoding="utf-8")) or {}
+        bp = yaml.load(bpt.read_text(encoding="utf-8"), Loader=_LOADER) or {}
         bp["fields"] = {old.get(n, n): s for n, s in now.items()}
         return _save(bid, bpt, bp), {n: old.get(n, n) for n in now}, kinds
     bfields = base.get("fields") or {}

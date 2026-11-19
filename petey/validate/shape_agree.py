@@ -66,6 +66,9 @@ from typing import Any, Optional
 import yaml
 
 from petey.paths import RUNS, BLUEPRINTS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -452,7 +455,7 @@ def main() -> int:
         if form not in bp_cache:
             p = args.blueprints / f"{form}.bpt"
             bp_cache[form] = (
-                yaml.safe_load(p.read_text(encoding="utf-8"))
+                yaml.load(p.read_text(encoding="utf-8"), Loader=_LOADER)
                 if p.exists() else None
             )
         return bp_cache[form]

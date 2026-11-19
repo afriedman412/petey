@@ -38,6 +38,8 @@ import yaml
 from petey.locate.acroform import _unescape_pdf_name
 from petey.semantic_types import REGISTRY
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 # ----------------------------------------------------------- regex sampler
 
 _MAX_UNBOUNDED = 6
@@ -466,7 +468,7 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
-    bpt = yaml.safe_load(args.bpt.read_text(encoding="utf-8"))
+    bpt = yaml.load(args.bpt.read_text(encoding="utf-8"), Loader=_LOADER)
     gt = generate_local(bpt, args.blank, seed=args.seed)
     text = json.dumps(gt, indent=2)
     if args.out:

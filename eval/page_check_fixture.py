@@ -25,6 +25,8 @@ import yaml
 from petey.paths import RUNS
 from petey.validate import page_check
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 ROOT = Path(__file__).resolve().parents[1]
 KNOWN = ROOT / "eval" / "page_check_known.json"
 REVIEWED = RUNS / "page_check" / "reviewed"
@@ -78,7 +80,7 @@ def main() -> int:
         if bpt is None:
             print(f"{bid}: reviewed version {rec['blueprint_sha']} not found, skipped")
             continue
-        bp = yaml.safe_load(bpt.read_text(encoding="utf-8")) or {}
+        bp = yaml.load(bpt.read_text(encoding="utf-8"), Loader=_LOADER) or {}
         pages = {b["page"] for r in page_check.numbered(bp) if r["name"] in verdicts for b in r["boxes"]}
         if not pages:
             continue

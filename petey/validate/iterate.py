@@ -59,6 +59,8 @@ from petey.validate import method_delta
 from petey.validate import provenance
 from petey.validate.retype import describe_blueprint, resolve_blank, retype_blueprint
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 # detector reason -> taxonomy classes it can be (the class that applies is a
 # per-field question; the loop reports the reason and the candidates)
 CLASS_OF = {
@@ -82,7 +84,7 @@ def run_validate(form: str, blank: Optional[Path], *, gen_model: str, methods: s
                  n_cases: Optional[int] = None, bpt: Optional[Path] = None,
                  rebuild_set: bool = False) -> Path:
     if blank is None:
-        bp = yaml.safe_load((bpt or BLUEPRINTS / f"{form}.bpt").read_text(encoding="utf-8"))
+        bp = yaml.load((bpt or BLUEPRINTS / f"{form}.bpt").read_text(encoding="utf-8"), Loader=_LOADER)
         blank = resolve_blank(bp)
         if blank is None:
             raise SystemExit(f"{form}: no blank PDF found for source_pdf={bp.get('source_pdf')!r}")
@@ -190,7 +192,7 @@ def starting_state(bp_path: Path) -> dict:
     except Exception:
         pass
     if bp_path.exists():
-        fields = (yaml.safe_load(bp_path.read_text(encoding="utf-8")) or {}).get("fields") or {}
+        fields = (yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER) or {}).get("fields") or {}
         state["reviewed_fields"] = sum(1 for f in fields.values() if isinstance(f, dict) and f.get("x_petey_review"))
     return state
 
@@ -239,8 +241,8 @@ def judge_review(bp_path: Path, snapshot: str, before: dict[str, int], after: di
     unless the adjudicator upheld it from the page (`adjudicated: proposed`):
     that evidence is independent of the case, and a class-stage field's
     before and after are both zero by construction."""
-    cur = yaml.safe_load(bp_path.read_text(encoding="utf-8"))
-    old = yaml.safe_load(snapshot)
+    cur = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER)
+    old = yaml.load(snapshot, Loader=_LOADER)
     fields = cur["fields"]
     verdict = collections.Counter()
     restore: dict[str, tuple[str, dict]] = {}
@@ -315,7 +317,7 @@ def fix(form: str, detection: dict, *, describe: bool, apply_correct: bool,
     """Rule fixes and, with `apply_correct`, confirmed rebind cycles. The names of fields whose widget a rebind
     moved are added to `rebound`: this round's evidence about them describes the old binding."""
     bp_path = bpt or BLUEPRINTS / f"{form}.bpt"
-    bp = yaml.safe_load(bp_path.read_text(encoding="utf-8"))
+    bp = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER)
     blank = resolve_blank(bp)
     limits = widget_limits(blank) if blank else {}
     changes = retype_blueprint(bp, limits)
@@ -361,22 +363,22 @@ def _defs(bp: dict) -> dict[str, str]:
 
 def already_seen(bp_path: Path, seen: set[tuple[str, str]]) -> set[str]:
     """Fields whose name and current definition the reviewer has already judged."""
-    bp = yaml.safe_load(bp_path.read_text(encoding="utf-8")) or {}
+    bp = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER) or {}
     return {n for n, h in _defs(bp).items() if (n, h) in seen}
 
 
 def _reopen(seen: set[tuple[str, str]], bp_path: Path, names) -> None:
     """Forget that the reviewer judged these fields as they now stand."""
     if names:
-        now = _defs(yaml.safe_load(bp_path.read_text(encoding="utf-8")) or {})
+        now = _defs(yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER) or {})
         seen -= {(n, now[n]) for n in names if n in now}
 
 
 def reviewed_pairs(snapshot: str, bp_path: Path, res: dict) -> set[tuple[str, str]]:
     """(name, definition) of every field the review looked at, as it was before the round and as the round left
     it (a rename under its new name): either form, seen again, needs no second review."""
-    before = _defs(yaml.safe_load(snapshot) or {})
-    after = _defs(yaml.safe_load(bp_path.read_text(encoding="utf-8")) or {})
+    before = _defs(yaml.load(snapshot, Loader=_LOADER) or {})
+    after = _defs(yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER) or {})
     renamed = {d.get("field"): d.get("name") for d in res.get("decisions") or [] if d.get("name")}
     out = set()
     for e in res.get("evidence") or []:

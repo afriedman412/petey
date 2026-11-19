@@ -30,6 +30,8 @@ import numpy as np
 import pymupdf
 import yaml
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 OLLAMA = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 PROMPT = (
     "This is a crop of a blank form. The red rectangle marks one fillable "
@@ -143,7 +145,7 @@ def main() -> int:
         if not bp_path.exists():
             print(f"skip {form}: no blueprint")
             continue
-        bp = yaml.safe_load(bp_path.read_text())
+        bp = yaml.load(bp_path.read_text(), Loader=_LOADER)
         src = pdf_by_name.get(bp.get("source_pdf") or "")
         if not src:
             print(f"skip {form}: no blank")

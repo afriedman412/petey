@@ -24,6 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from belongs_to_fixture import BEFORE  # noqa: E402
 from triage_score import page_verdicts  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 GROUP_FLAGS = ("should_group", "options")
 CHECKS = ("checkbox", "radiobutton")
 
@@ -40,7 +42,7 @@ def is_check(spec: dict) -> bool:
 
 
 def fields(p: Path) -> dict[str, dict]:
-    return {n: s for n, s in (yaml.safe_load(p.read_text()).get("fields") or {}).items() if isinstance(s, dict)}
+    return {n: s for n, s in (yaml.load(p.read_text(), Loader=_LOADER).get("fields") or {}).items() if isinstance(s, dict)}
 
 
 def corrections(before: dict, after: dict) -> tuple[list[dict], set]:

@@ -22,6 +22,8 @@ import yaml
 from petey.validate import draft, page_check as pc
 import petey_dataset as D
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def earlier_verdicts(p, bp: dict) -> dict[str, dict]:
     """{field: verdict} still valid for the fields as they are (same name and definition), from every page-check
@@ -49,7 +51,7 @@ def one(bid: str, changed_only: bool) -> str:
     if not changed_only:
         res = pc.check(p)
     else:
-        bp = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        bp = yaml.load(p.read_text(encoding="utf-8"), Loader=_LOADER) or {}
         held = earlier_verdicts(p, bp)
         todo = {n for n, sp in (bp.get("fields") or {}).items() if isinstance(sp, dict) and n not in held}
         if not todo and (bp.get("x_petey_page_check") or {}).get("fields") == len(held):

@@ -25,6 +25,8 @@ from petey.validate import method_delta
 from petey.validate.review import PRICES
 from petey.validate.score import score
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 IMAGE_FORMS = {"vba21526ez", "ma1", "va760"}   # filled values missing from the text layer
 
 
@@ -53,7 +55,7 @@ def main() -> int:
             print(f"{form}: no run with a filled PDF")
             continue
         case = run / "case_001_intact"
-        bpt = yaml.safe_load((run / "blueprint.bpt").read_text(encoding="utf-8"))
+        bpt = yaml.load((run / "blueprint.bpt").read_text(encoding="utf-8"), Loader=_LOADER)
         gt = json.loads((case / "ground_truth.json").read_text())
         native = {p["field"]: p for p in json.loads((case / "score_native.json").read_text())["per_field"]}
         parser = "image" if form in IMAGE_FORMS else "pymupdf"

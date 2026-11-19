@@ -24,6 +24,9 @@ import yaml
 # them before parsing.
 
 from petey.paths import BLUEPRINTS, SENSIBLE_DIR
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 _TRAILING_COMMA_RE = re.compile(r",(\s*[}\]])")
 
 
@@ -91,7 +94,7 @@ def load_sensible_labels(form_id: str) -> list[tuple[str, list[str]]]:
     """
     if not SENSIBLE_MAPPING.exists():
         return []
-    mapping = yaml.safe_load(SENSIBLE_MAPPING.read_text()) or {}
+    mapping = yaml.load(SENSIBLE_MAPPING.read_text(), Loader=_LOADER) or {}
     from petey.registry_lookup import resolve_form_id
     want = resolve_form_id(form_id) or form_id
     by_form = {(resolve_form_id(k) or k): v for k, v in mapping.items()}
@@ -137,7 +140,7 @@ def load_bpt_vocab(exclude_form: str | None = None
         if exclude_form and bpt_path.stem == exclude_form:
             continue
         try:
-            bpt = yaml.safe_load(bpt_path.read_text()) or {}
+            bpt = yaml.load(bpt_path.read_text(), Loader=_LOADER) or {}
         except Exception:
             continue
         for name in (bpt.get("fields") or {}).keys():

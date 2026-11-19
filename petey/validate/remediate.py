@@ -66,6 +66,9 @@ from petey import semantic_types
 from petey.validate.defect_taxonomy import BY_NAME
 
 from petey.paths import BLUEPRINTS
+
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "source_pdfs"
 
@@ -355,7 +358,7 @@ def main() -> int:
         if args.form and bpf.stem != args.form:
             continue
         try:
-            bp = yaml.safe_load(bpf.read_text(encoding="utf-8"))
+            bp = yaml.load(bpf.read_text(encoding="utf-8"), Loader=_LOADER)
         except Exception:
             continue
         if not isinstance(bp, dict) or not bp.get("fields"):

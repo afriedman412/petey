@@ -25,6 +25,8 @@ from simple_names_bench import subject_class  # noqa: E402
 from petey.paths import RUNS  # noqa: E402
 import petey_dataset as D  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def _key(w: dict):
     r = w.get("rect")
@@ -66,7 +68,7 @@ def sem(s):
 
 def compare(run: str, vid: str, paths: dict) -> dict:
     val = D.load(D.working_path(vid, paths)).get("fields") or {}
-    gen = yaml.safe_load((RUNS / "judge_eval" / "blueprints" / f"{run}.bpt").read_text()).get("fields") or {}
+    gen = yaml.load((RUNS / "judge_eval" / "blueprints" / f"{run}.bpt").read_text(), Loader=_LOADER).get("fields") or {}
     rec = json.loads((RUNS / "judge_eval" / "form_runs" / f"{run}.json").read_text())
     vb, gb = boxes(val), boxes(gen)
     both = vb.keys() & gb.keys()

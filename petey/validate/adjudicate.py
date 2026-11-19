@@ -45,6 +45,8 @@ import yaml
 from petey.models import model_for
 from petey.validate.name_caption import tokens
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 MODEL = model_for("adjudicator")
 PRICES = {  # $ per million tokens, input / output (list price, 2026-06); same table as review.py
     "claude-opus-5": (5.0, 25.0), "claude-sonnet-5": (2.0, 10.0), "claude-sonnet-4-6": (3.0, 15.0),
@@ -272,7 +274,7 @@ def main() -> int:
     ap.add_argument("--crop", type=Path, default=None, help="also write the crop the model saw")
     args = ap.parse_args()
     bp_path = args.bpt or (BLUEPRINTS / f"{args.form}.bpt")
-    bp = yaml.safe_load(bp_path.read_text(encoding="utf-8"))
+    bp = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER)
     blank = resolve_blank(bp)
     if blank is None:
         raise SystemExit(f"{args.form}: blank PDF not found")

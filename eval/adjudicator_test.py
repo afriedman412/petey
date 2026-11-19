@@ -27,6 +27,8 @@ from petey.validate import adjudicate  # noqa: E402
 from petey.validate.field_chain import chain_for_run  # noqa: E402
 from petey.validate.retype import resolve_blank  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 EVAL = RUNS / "judge_eval"
 
 # (form, field, proposed name, expected verdict, the reviewer's reason as it would be put)
@@ -86,7 +88,7 @@ def first_run_with(form: str, field: str):
     """The earliest run of the form whose blueprint copy still has the v0 field name (the pre-loop validate)."""
     for d in sorted(RUNS.glob(f"{form}_2*")):
         bp = d / "blueprint.bpt"
-        if bp.exists() and field in ((yaml.safe_load(bp.read_text(encoding="utf-8")) or {}).get("fields") or {}):
+        if bp.exists() and field in ((yaml.load(bp.read_text(encoding="utf-8"), Loader=_LOADER) or {}).get("fields") or {}):
             return d
     return None
 
@@ -105,7 +107,7 @@ def main() -> int:
     for form, field, proposed, expected, reason in CASES:
         if only and form not in only:
             continue
-        bp = yaml.safe_load((EVAL / "blueprints" / f"{form}_v0.bpt").read_text(encoding="utf-8"))
+        bp = yaml.load((EVAL / "blueprints" / f"{form}_v0.bpt").read_text(encoding="utf-8"), Loader=_LOADER)
         blank = resolve_blank(bp)
         limits = widget_limits(blank)
         run = first_run_with(form, field)

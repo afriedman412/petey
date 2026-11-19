@@ -53,6 +53,8 @@ from petey.synth.local import widget_limits
 from petey.validate import method_delta
 from petey.validate.retype import resolve_blank
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 DEFAULT_MODEL = model_for("reviewer")
 PRICES = {  # $ per million tokens, input / output (list price, 2026-06)
     "claude-opus-5": (5.0, 25.0), "claude-opus-4-8": (5.0, 25.0),
@@ -210,7 +212,7 @@ def flags_from_run(run_dir: Path) -> dict[str, list[dict]]:
         # disagreements on 24 new forms, about 25 were naming defects, and every one of those had a name that
         # shares nothing with its box's caption). Uncaptioned boxes stay flagged.
         boxes = caption_boxes(intact)
-        bp_fields = (yaml.safe_load((run_dir / "blueprint.bpt").read_text(encoding="utf-8")) or {}).get("fields") or {} \
+        bp_fields = (yaml.load((run_dir / "blueprint.bpt").read_text(encoding="utf-8"), Loader=_LOADER) or {}).get("fields") or {} \
             if (run_dir / "blueprint.bpt").exists() else {}
         for r in method_delta.compare_case(intact, arm):
             if r.get("cause") not in ("defect", "unlocatable") or r["field"] in held_box:
@@ -573,7 +575,7 @@ def review(form: str, *, run_dir: Optional[Path] = None, scope: str = "flagged",
     reads the blank page around the widget; a rename it does not uphold is dropped from the decision. Fields in
     `skip` are left out (the loop passes the fields a rebind moved this round)."""
     bpt_path = bpt_path or (BLUEPRINTS / f"{form}.bpt")
-    bp = yaml.safe_load(bpt_path.read_text(encoding="utf-8"))
+    bp = yaml.load(bpt_path.read_text(encoding="utf-8"), Loader=_LOADER)
     blank = resolve_blank(bp)
     if blank is None:
         raise SystemExit(f"{form}: blank PDF not found")

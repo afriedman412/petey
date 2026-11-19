@@ -38,6 +38,8 @@ from petey.validate.jev_page import (FITS, LIMITS, MODEL, PER_REQUEST as PER_REQ
                                      ask_split, image_ref, states)
 from petey.validate.retype import resolve_blank  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 PER_REQUEST = 60               # image only: fields per request
 PER_REQUEST_CROP = 5           # with a crop per question (12 went over the 64k-token request limit)
 CROP_DPI = 300                 # the crops: the page at 300 dpi (the page check sees ~200), a window around the box
@@ -88,7 +90,7 @@ def _full_px(rows: list[dict], fid: str, page_no: int, k: float) -> list[list[fl
 def jobs_for(bid: str, text: bool, crop: bool = False) -> list[tuple[str, int, dict, dict, dict]]:
     """(bid, page, body, {ref: png}, {question id: field name}) per request."""
     bpt = next((BEFORE / bid).glob("*.bpt"))
-    bp = yaml.safe_load(bpt.read_text())
+    bp = yaml.load(bpt.read_text(), Loader=_LOADER)
     blank = resolve_blank(bp)
     rows = pc.numbered(bp)
     ev = states(bpt) if text else {}

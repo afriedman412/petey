@@ -17,6 +17,8 @@ import yaml
 from petey.paths import BLUEPRINTS, RUNS
 from petey.validate.name_caption import tokens
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def _key(spec: dict) -> str:
     if spec.get("widgets"):
@@ -30,8 +32,8 @@ def _desc(spec: dict) -> str:
 
 
 def diff(a_path: Path, b_path: Path) -> dict:
-    a = (yaml.safe_load(a_path.read_text(encoding="utf-8")) or {}).get("fields") or {}
-    b = (yaml.safe_load(b_path.read_text(encoding="utf-8")) or {}).get("fields") or {}
+    a = (yaml.load(a_path.read_text(encoding="utf-8"), Loader=_LOADER) or {}).get("fields") or {}
+    b = (yaml.load(b_path.read_text(encoding="utf-8"), Loader=_LOADER) or {}).get("fields") or {}
     ka = {_key(s): n for n, s in a.items()}; kb = {_key(s): n for n, s in b.items()}
     both = set(ka) & set(kb)
     out = collections.Counter(fields_a=len(a), fields_b=len(b), matched=len(both),

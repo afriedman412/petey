@@ -42,6 +42,8 @@ from petey.validate.correct import field_paths, norm  # noqa: E402
 from petey.validate.review import PRICES  # noqa: E402
 from petey.validate.score import score  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 IMAGE_FORMS = {"vba21526ez", "ma1", "va760"}   # filled values missing from the text layer
 SETS_DIR = RUNS / "_gen_cache" / "sets"
 
@@ -126,7 +128,7 @@ def main() -> int:
     if run is None:
         print(f"{args.form}: no run for case set {args.case_set} (manifest {SETS_DIR}/{args.form}_set{args.case_set}.json)")
         return 1
-    bpt = yaml.safe_load((run / "blueprint.bpt").read_text(encoding="utf-8"))
+    bpt = yaml.load((run / "blueprint.bpt").read_text(encoding="utf-8"), Loader=_LOADER)
     cases = sorted(d for d in run.glob("case_*_intact")
                    if (d / "filled_intact.pdf").exists() and (d / "ground_truth.json").exists())[:args.cases]
     parser = args.parser or ("image" if args.form in IMAGE_FORMS else "pymupdf")

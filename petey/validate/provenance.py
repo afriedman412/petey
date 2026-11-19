@@ -30,6 +30,8 @@ from petey.paths import RUNS
 from petey.synth import classify
 from petey.synth.boxes import FINDER_VERSION, finder_stamp
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 CLASSIFIER_MODEL = classify.MODEL
 CLASSIFIER_PROMPT = classify.PROMPT_VERSION
 
@@ -101,7 +103,7 @@ def build_record(*, generator: Optional[str] = None, case_set: Optional[int] = N
 def stamp_blueprint(bp_path: Path, record: dict) -> None:
     """Write `x_petey_build` on the blueprint: the build of its latest validation (the loop calls this after every
     validate run). Field order and everything else in the file are kept."""
-    bp = yaml.safe_load(bp_path.read_text(encoding="utf-8")) or {}
+    bp = yaml.load(bp_path.read_text(encoding="utf-8"), Loader=_LOADER) or {}
     bp["x_petey_build"] = {k: v for k, v in record.items() if v is not None}
     bp_path.write_text(yaml.safe_dump(bp, sort_keys=False, allow_unicode=True, default_flow_style=False),
                        encoding="utf-8")

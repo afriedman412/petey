@@ -53,6 +53,8 @@ from petey.validate.test_forms import by_stem, forms  # noqa: E402
 sys.path.insert(0, str(REPO / "eval"))
 from finder_vs_widgets import classify_match, widget_rects  # noqa: E402
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 OUT = RUNS / "flat_calibration"
 FLAT_COPIES = SOURCE_PDFS / "_flat_calibration"
 
@@ -255,7 +257,7 @@ def calibrate_form(stem: str, blank: Path, widgets_from: Path, committed: Path |
     rec["fields"] = len(bp["fields"])
     rec["structure"] = structure(widget_rects(widgets_from), bp)
     if committed is not None and committed.exists():
-        rec["meaning"] = meaning(bp, yaml.safe_load(committed.read_text(encoding="utf-8")) or {})
+        rec["meaning"] = meaning(bp, yaml.load(committed.read_text(encoding="utf-8"), Loader=_LOADER) or {})
     if flat_copy is None:
         rec["classifier"] = classifier_stability(blank, flat)
     if validate:
