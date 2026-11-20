@@ -48,15 +48,22 @@ means, not what kind of group a group is, not grids or blocks.
 - **So these are all the same answer:** a date drawn as one box, the same date in three boxes grouped together, and a
   comb found as one box or as its cells grouped.
 
-- **A match needs overlap, or the same place.** A found answer matches a key answer when their boxes overlap by at
-  least half of the area the two cover together. Short of that, two single fields still match when one box sits
-  mostly inside the other (80% of the smaller inside, the smaller at least a fifth of the larger), or when they share a
-  line (half their joint width in common, each box's middle inside the other's height). A text group (a date in three
-  boxes) matches by overlap alone, so one part of a date, or two answers joined, is not the value. Each key answer
-  matches at most one found answer, best overlaps first. Type is ignored for matching; it is scored separately. Why
-  (2026-11-02, question 15): a text field's height is arbitrary on a flat page, and a caption inside a box can be
-  dodged by the band below it or the band beside it; Claude Opus 5 on 40 pages found 72.6% of fields by overlap alone
-  against 88.2% with this rule, the extra matches checked by eye. The plain overlap score is reported alongside.
+- **A match needs overlap; on an open line, the same stretch of the line** (2026-11-20, agreed 2026-11-16). A found
+  answer matches a key answer when their boxes overlap by at least half of the area the two cover together. A key text
+  field the page draws no box of its own around (on an underline, in open space, or sharing its box with another
+  field; the key builder marks it `open`, reading the page's ruled lines, `petey_dataset/benchmark/cells.py`) also
+  matches a single found box that shares at least 80% of the wider one's width and overlaps it by at least half the
+  shorter one's height: nothing on the page sets such a field's height. A text group (a date in three boxes) matches
+  by overlap alone, so one part of a date, or two answers joined, is not the value. Each key answer matches at most
+  one found answer, best overlaps first. Type is ignored for matching; it is scored separately. The plain overlap
+  score is reported alongside.
+- **Retired 2026-11-20:** the 11-02 looser tests (question 15: one box mostly inside the other; any two boxes sharing
+  a line). Measured 11-16 on the 430 test pages, they added about 3 points for every method; the height-free rule on
+  open lines keeps what they were for. On 2026-11-20 the key marked 42% of the test pages' text fields open (49% over
+  the whole key).
+- **Effect, 430 test pages, fields found F1, old rule -> new:** ours (three-class detector + offline signature step)
+  93.4 -> 90.6; FFDNet-L 93.0 -> 90.6; Gemini 96.4 -> 92.1; GPT 95.2 -> 91.1; Claude Opus 5 90.0 -> 76.7. Boxes
+  found: ours 91.1, FFDNet-L 91.4, Gemini 88.3, GPT 87.7.
 
 ## The scores
 
@@ -76,13 +83,21 @@ means, not what kind of group a group is, not grids or blocks.
 2. **Typed right:** of the answers found, the share with the right type, and precision and recall for each of the
    three types. A text group counts as printed only when all its fields are printed.
 
-3. **Choice groups:**
+3. **Choice groups** (2026-11-20; definitions, pros and cons in `petey-dataset/docs/GROUPING_METRICS.md`):
 
-   - **Pairs.** Over the key's checkboxes that were found as checkboxes: two boxes grouped together by both the key
-     and the system count as right. Grouped by the system only, it counts against precision. Grouped by the key only,
-     it counts against recall.
-   - **Rebuilt exactly.** A key group counts when every one of its boxes was found, all in one found group that holds
-     nothing else.
+   - **B-cubed F1, the headline.** Per box: how much of its key group ended up in its found group (recall), and how
+     much of its found group belongs to its key group (precision). Every box counts once, so a group counts in step
+     with its size, and a wrongly merged question costs heavily.
+   - **Joins (MUC F1), as review effort.** A group of n boxes needs n - 1 joins; recall is the joins made, precision
+     the joins that are right. Each missing join is one merge on the review page, each wrong one a split.
+   - **Exact groups.** Key groups rebuilt exactly (recall) and found groups that are exactly a key group (precision).
+   - Each over the boxes found as checkboxes (the joining alone) and **with finding** (a missed box counts as left
+     alone, a grouped junk box costs precision: what a user gets).
+   - **Breakdowns:** by group size; the key's joins by the gap between the two boxes (in box heights); and the boxes
+     whose nearest checkbox answers another question, where proximity misleads.
+   - **Pairs**, kept for continuity with older numbers: two boxes grouped together by both the key and the system
+     count as right. It grows with the square of group size, so the 87 groups of ten or more boxes held 64% of all
+     pairs.
 
 4. **Text groups combined:**
 
@@ -94,14 +109,10 @@ means, not what kind of group a group is, not grids or blocks.
 
 ## Agreed, not built yet
 
-From question 18 (2026-10-30 and 10-31). Andrew still wanted to look at the first point more carefully.
+From question 18 (2026-10-30 and 10-31); the choice-group points were settled and built on 2026-11-20 (above).
 
-- **Text groups all or nothing, choice groups with partial credit.** A text group is found whole or it is not, as
-  scored now. A choice group gets partial credit: its pair score averaged per group, so one 126-box group counts as
-  one group rather than as 7,875 pairs. Today 87 groups of ten boxes or more hold 64% of all pairs.
-- **"Rebuilt exactly" becomes the headline grouping score, with precision as well as recall.** A found group that
-  matches no key group is a false positive, a group made only of junk boxes included.
-- **Choice and text groups reported as one "grouped" score** with a choice and text breakdown, since both are groups.
+- **Text groups stay out of the grouping score** (2026-11-20): the key has them only where the Groups tab was used,
+  and one value can be drawn several right ways. "Splits combined" stays as information.
 
 ## Open
 

@@ -186,6 +186,17 @@ outside benchmark, intervals / publisher weighting / a k-fold on the v2 detector
   from the saved blueprints (`light_bp`, as the Jev typing test did) first. 76 of the newest tuning pages were run
   without saved blueprints.
 
+## Make petey-review self-contained (2026-11-20, Andrew: "add the detangling to the TO DO")
+
+The 11-05 split moved the review page's web layer into petey-review, but the logic behind it stayed in petey's
+`petey/validate`: about 20 modules petey-review imports (`block_types`, `grid_check`, `grid_naming`, `field_add`,
+`draft`, `group_review`, `page_check`, `printed_fields`, `witness`, `form_chat`, `flag_agent`, `retype`, ...). Some are
+shared with petey's own scripts (`field_add` is used by `eval/mechanical_pass.py`, `claude_pass_apply.py`,
+`claude_pass_dump.py`, `naming_library_apply.py` and by `draft` / `group_review` / `field_ids` / `cheap_names`), so
+moving them means sorting review-only code from shared code first. Related: the click-to-add cell finder
+(`field_add.enclosed_box`) has a near twin in `petey-dataset/petey_dataset/benchmark/cells.py` (the key builder's
+open-line marks, which may not import petey); one copy could live in petey-dataset and be imported by both.
+
 ## Later (parked by Andrew)
 
 - **Tuning set skewed to long forms and a few publishers** (2026-11-04, Andrew: "the training set mostly coming from
