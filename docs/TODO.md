@@ -197,7 +197,25 @@ moving them means sorting review-only code from shared code first. Related: the 
 (`field_add.enclosed_box`) has a near twin in `petey-dataset/petey_dataset/benchmark/cells.py` (the key builder's
 open-line marks, which may not import petey); one copy could live in petey-dataset and be imported by both.
 
+## Versioned blueprints with a change log (2026-11-21, Andrew: "in the final product, blueprints should be versioned with changes tracked and dates recorded. for the time being, this will work though")
+
+Today a working copy's save (`petey/validate/draft.py` `save`) copies the copy over the blueprint and deletes it: no
+history, no date. What stands in for now, all in `runs/hand_review/`: `seen.json` (when the review page last opened
+and saved each form, since 2026-11-20), `to_edit.json` (forms marked to look at again), the review record's
+`structure` stamp (whose date does not move when page edits carry it forward), and file dates. The product needs each
+blueprint versioned: every save a new version with what changed, when and by whom, the version an extraction used
+recorded with it (the audit trail, see the 2026-10-26 positioning: "just the blueprint version"; extract's `_meta`
+records the blank's hash, not the blueprint revision). The working copy's change log (`draft.log`) already lists each
+save's changes and is thrown away on save; it is the natural first entry.
+
 ## Later (parked by Andrew)
+
+- **Publisher box geometry is inconsistent** (2026-11-21, Andrew: "the inconsistency of the publisher fields is
+  notable"; "it might just be something we put in the paper as a consideration"). A few pixels here and there, not
+  at a scale that moves scores; the biggest gap is probably underline box heights, which the scorer already allows
+  for. Andrew has been making the blueprints more uniform by hand. If it is ever measured: his ~156 validated scraped
+  forms hold both the publisher boxes and his corrected ones (height, offset from the line, size between neighbours,
+  by kind). A note for the paper's data section.
 
 - **Tuning set skewed to long forms and a few publishers** (2026-11-04, Andrew: "the training set mostly coming from
   overflow means it is more homogenous"). The tuning set (what the printed / split / type models train on) is each
