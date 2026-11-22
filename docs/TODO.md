@@ -155,6 +155,14 @@ wider candidates cover.
 `docs/PLAN_LOCAL_STAGES_2026-11-13.md`: grouping and the signature step without Jev, the CommonForms test pages as an
 outside benchmark, intervals / publisher weighting / a k-fold on the v2 detector, the hard-field levers.
 
+## Take the Haiku title / author reading out of ingestion for production (2026-11-22, Andrew: "let's make a note to take this out of the ingestion process when this goes to production -- haiku breaks our offline rule")
+
+`petey_dataset.publisher.record` reads each new form's title and author with Haiku (a hosted model) and is wired into
+ingestion: the end of a staging run (`petey/acquisition/safedocs_stage.py`, both write sites) and every key update
+(petey-dataset `scripts/update_key.py`, step 3). Fine for building the dataset (bookkeeping, not the product); a
+production ingestion path must not call it. Before production: drop the two hooks from anything the product runs, or
+swap the reading for a local one. Plan: `docs/PLAN_PUBLISHERS_2026-11-22.md`.
+
 ## Local stand-ins for Jev, and text-only decisions (2026-11-19, Andrew: "lets table this for now, put it in the TO DO list")
 
 Results: `docs/RESULTS_LOCAL_JEV_2026-11-19.md`; decisions waiting there under "What needs your call" (the pair model
