@@ -2,10 +2,10 @@
 
 Edited in place; the history is `git log --follow -- docs/TODO.md`. Priorities are Andrew's; the ordering is a
 proposal. Numbers and context: `docs/RESULTS.md`, `petey/validate/defect_taxonomy.py`; terms: `docs/GLOSSARY.md`.
-Done items are removed, not kept (cleaned 2026-11-01 and 2026-11-04: everything built, decided or validated since
-came out; on 2026-11-04 the printed-metadata check (printed is signatures and initials only, the sheet retired for the
-S), lines of one answer (`_line_N` fields split at printed rules, the "split multi-line boxes" tool) and the
-ca_courts_dv_110 re-save, validated 2026-11-02).
+Done items are removed, not kept (cleaned 2026-11-01, 2026-11-04 and 2026-11-21: everything built, decided or validated
+since came out; on 2026-11-21 the grouping plan of 11-14 (grouping left out for now, 11-20), the light path's front-half
+calls (the detector replaces the finder and Jev's screen), the three-class detector's typing over Jev typing, and the
+tuning-set skew (the tuning set retired 11-18: every model trains on split v2's sides)).
 
 ## Flat-structure benchmark: open judgement calls
 
@@ -28,18 +28,17 @@ logged, not fixed one at a time.
 ## Tiny pale-edged circles not detectable as fields (2026-10-27, Andrew: "very tiny circles for 'please mail' and 'please fax' need to be detectible as possible fields")
 
 bm__sd_311861 p1 (Kirkwood record request), "Please Mail" / "Please Fax": two printed radio circles, about 8.6 pt
-across, drawn as four arcs, dark top-left and pale grey (grey 200-235) bottom-right. The original has no widget there,
-so the blueprint has no field; nothing else finds them either (still none on 2026-11-01):
+across, drawn as four arcs, dark top-left and pale grey (grey 200-235) bottom-right. The original has no widget there;
+Andrew has since added both by hand (`group_p1_2`, checked 2026-11-21), so what is left is the tool:
 
 - **Add / remove's click** (`field_add.enclosed_box`): the fill stops only at ink darker than `INK` = 200, so it leaks
   out through the pale half and proposes nothing. Read-only check: at 230 or 240 both circles close, as
   [381.25, 499.25, 390.5, 508.75] and [471.25, 499.25, 480.5, 508.75]. Proposed fix: when the fill gets out at 200,
   try once more counting grey below ~235 as ink and use that box only if it closes (a click that works now gives the
   same box; shaded cells keep working). Re-run the 450-field corpus check of 071b1e2 (97 / 109 checkboxes, 150 / 341
-  text fields) before and after. A test with a pale-edged circle.
-
-- **The finder** (`petey/synth/finder_addons.py`, which since 9429ea6 reads underlines, small squares and hollow glyph
-  boxes off the PDF's drawings): small pale circles as candidates go there.
+  text fields) before and after. A test with a pale-edged circle. The key builder's cell check
+  (`petey-dataset/petey_dataset/benchmark/cells.py`, 2026-11-20) already counts thin marks under grey 235 as rules
+  and thick pale areas as shading, the same idea.
 
 ## Check boxes that are just underlines (2026-10-27, Andrew: "there are check boxes that are just underlines that need to be figured out")
 
@@ -140,51 +139,51 @@ half still fills it. Trigger on boxes above a low score, not raw entries (the th
 type, so 145 pages fill 300 entries). Check on the 6 crowded key pages before / after. Separately, raise the cap at the
 next retrain: the COCO weights load only at 300 slots, so train.py would load the rest and start the extra slots fresh.
 
-## Grouping strategy: a "part of a group" class on the detector (2026-11-14, Andrew: "add this to the TO DO")
+## Grouping: left out for now (2026-11-20, Andrew: "let's just leave grouping out for now")
 
-Where the rules-only grouping loses (315 test pages, detector boxes, pairs of the key's choice boxes the detector
-found): 39% of pairs grouped right, 55% missed because the rules left one box alone, 6% missed with the two boxes put
-in different groups; 351 false pairs against 3,913 right ones. So the rules are precise and timid: the loss is boxes
-left alone, not wrong boundaries. On the key, 91% of choice boxes are in some group.
-
-The plan, in order:
-1. **A fourth detector class, "choice in a group"** (text / choice alone / choice in a group / signature), labels from
-   the validated blueprints' option groups (split v2's train side). Per box, so it fits the detector; a start, not the
-   whole answer (it says a box belongs somewhere, not with whom). Rides on the k-fold retrain that the intervals need
-   anyway (`PLAN_LOCAL_STAGES` C2 / C3), so no run of its own; the 300-box cap raise can go in the same retrain.
-2. **Attach the loners:** a flagged box the rules left alone joins the nearest group on its line or column (a couple of
-   hours, local). The 9% that stand alone, and the 262 false pairs that involve one, are where the flag earns its keep.
-3. **The pair model** (`PLAN_LOCAL_STAGES` B) only if the boundary errors (6%) are still worth the day after 1-2.
-Scored with `score_side.py` grouped pairs, target over the rules' ~55-60 and at or above Jev's ~70. Pairs over-weight
-big groups (one box missing from a ten-option group costs nine pairs), so also count boxes left alone.
-
-Related, not yet decided (Andrew, 11-14: "missing a grouping hits twice"): in the fields-found score a key value of
-several text boxes the system leaves as parts is a missed value plus one false field per part, and missed again under
-"splits combined". Measured on the rules-only arm: fields found 94.9 as scored, 95.8 with text groups dissolved on both
-sides (precision 93.9 -> 95.9). DECIDED 2026-11-14 (Andrew: "let's encode this as part of the regular scoring"): fields
-found stays as it is, and "boxes found" (every field on its own, groups ignored) is reported beside it in every score
-report (`petey_dataset/benchmark/score.py`, `cut_and_score.py`; `BENCHMARK_SCORING.md`). Results in
-`RESULTS_TRAINING_DATA_2026-11-09.md` (2026-11-14): joining is ~0.5-1 of our gap; the frontier models lose 3 at box level. Option groups are not hit
-twice there (choice boxes score one by one; only a box put in the wrong group costs a pair both ways).
+Grouping is not counted as a capability for now; groups stay in the key and every score report still shows them.
+Scored since 11-20 by B-cubed (headline), joins (MUC) and exact groups (`petey-dataset/docs/GROUPING_METRICS.md`). On
+the 430 test pages with the production detector: rules alone 80.3, rules + Jev 89.0, Gemini / GPT about 95. Jev already
+sits at the ceiling of the pairs the rules ask about (a perfect judge of them: 89.7); asking each box against its 10
+nearest within 400 pt raises that ceiling to 99.2. If it comes back: a trained pair judge on those wider candidates
+(the 11-19 pair model is the start, trained on the narrow ones), average linkage against union-find for the merging,
+cut on val. The 11-14 ideas (a "choice in a group" detector class, attaching loners) target boxes left alone, which the
+wider candidates cover.
 
 ## A fully local pipeline and the publication checks (2026-11-13)
 
 `docs/PLAN_LOCAL_STAGES_2026-11-13.md`: grouping and the signature step without Jev, the CommonForms test pages as an
 outside benchmark, intervals / publisher weighting / a k-fold on the v2 detector, the hard-field levers.
 
-## Light path: open calls (2026-11-04, numbers in `docs/RESULTS.md`, the light path section)
+## Local stand-ins for Jev, and text-only decisions (2026-11-19, Andrew: "lets table this for now, put it in the TO DO list")
 
-- **Jev typing:** wire it in where the type model is unsure (typed-right errors 487 -> about 338 on the tuning set),
-  confirmed once on the benchmark; or leave it. Andrew deciding.
-- **The learned screen** (branch `light-screen`): port to numpy and wire it after the Jev screen, or leave it.
-- **The finder's misses** (2,034 key fields with no box): picture sheets by kind, then candidates where they pay.
-- **Score the publisher widgets** as a method on the benchmark (how wrong widgets are; a floor, since the key started
-  from them). Next.
-- **Domain tags** for the newer forms: 7,506 tuning-set key fields are untagged.
-- **Retraining the type model:** `eval/type_train.py` reads the light results' kinds as the finder's, but `--derive`
-  now writes the type model's own kinds there, so a retrain would learn from its own answers. Read the finder's kinds
-  from the saved blueprints (`light_bp`, as the Jev typing test did) first. 76 of the newest tuning pages were run
-  without saved blueprints.
+Results: `docs/RESULTS_LOCAL_JEV_2026-11-19.md`; decisions waiting there under "What needs your call" (the pair model
+in place of Jev's joins, the join cut 0.6, zoomed d1-2B / h2o-lightning for the signature step).
+
+Text-only route (small local text decision models such as Laya / Jeff), measured with the caption labeller
+(petey-review `petey_review/caption_labeller.py`, port 5006; labels in petey-dataset
+`runs/caption_labels/labels.sqlite`, not in git):
+- Labelled so far: the test queue complete (600), the train queue ~150 of 600.
+- Reader v0.4 on the test queue: label right on 64% of text fields and 54% of checkboxes; content right on 56% / 39%.
+- A learned picker over its readings adds 0-3 points (`runs/caption_labels/picker.py`): the right text is often never
+  offered (35-45% of checkboxes, 22% of text fields).
+- Next, when picked up: teach the reader wrapped captions, the heading over a stacked option list ("COMPANY TYPE?"),
+  and column headings centred over a wider column. Develop on train-side labels only, then score the test queue once.
+- Open question: keep list numbers in option labels ("25 Rural Health Clinic")? Proposed: keep them, scoring ignores
+  them.
+- After that: the grouping eval text-only (Laya / Jeff on the readings), against Jev 62.3 and the pair model 61.5.
+- "Is this a field" with a local vision model (zoomed d1-2B / h2o) as a second opinion on the detector's boxes:
+  possible, untested.
+
+## The small models' trainers (2026-11-04, updated 2026-11-21)
+
+`eval/type_train.py`, `printed_train.py`, `split_train.py` still read the retired tuning set by default; moving them
+to split v2's sides is in `docs/PLAN_ONE_SPLIT_2026-11-18.md`. One caveat for that work: `type_train.py` reads the
+light results' kinds as the finder's, but `--derive` now writes the type model's own kinds there, so a retrain would
+learn from its own answers; read the finder's kinds from the saved blueprints (`light_bp`) instead.
+
+Domain tags for the newer forms (per-domain results read them): on 2026-11-04, 7,506 tuning-set key fields were
+untagged; recount by split side.
 
 ## Make petey-review self-contained (2026-11-20, Andrew: "add the detangling to the TO DO")
 
@@ -215,21 +214,8 @@ save's changes and is thrown away on save; it is the natural first entry.
   at a scale that moves scores; the biggest gap is probably underline box heights, which the scorer already allows
   for. Andrew has been making the blueprints more uniform by hand. If it is ever measured: his ~156 validated scraped
   forms hold both the publisher boxes and his corrected ones (height, offset from the line, size between neighbours,
-  by kind). A note for the paper's data section.
-
-- **Tuning set skewed to long forms and a few publishers** (2026-11-04, Andrew: "the training set mostly coming from
-  overflow means it is more homogenous"). The tuning set (what the printed / split / type models train on) is each
-  validated form's pages past the two the key takes, so a 1-2 page form never reaches it. Measured 2026-11-04 (889
-  forms; key 1,478 pages, tuning 995): 1-2 page forms are 461 forms and 43% of the key, 0% of the tuning set; 6+
-  page forms are 23% of the key and 75% of the tuning set; 317 forms make the whole tuning set, two CMS 855 forms
-  7% of it; top ten publishers 36% of tuning vs 15% of the key (USCIS + CMS 21% vs 3%); immigration 17% vs 4%,
-  health 10% vs 3%, private sector 19% vs 27%. No cost yet: on the key, 1-2 page forms score level with or above the
-  rest (fields F1 86.9 vs 87.2 on 6+ pages; printed F1 72.3 vs 66.7; typed right 98.5 vs 96.6), the models being
-  small. It will matter if the models grow, and the in-sample tuning numbers overstate the key. Fixes in order:
-  (1) weight each form's pages to one unit (or cap at 3-4 pages a form) in the three trainers, key untouched;
-  (2) route by form from now on: every third newly accepted 1-2 page form goes whole to the tuning set, existing
-  picks stay permanent; (3) a one-time move of ~100 short forms (~140 pages) from key to tuning set, which shrinks
-  the key a tenth and breaks the stable-pages rule, only with a stronger reason than today's numbers.
+  by kind). A note for the paper's data section. Related (2026-11-04): score the publisher widgets themselves as a
+  method on the benchmark (how wrong widgets are; a floor, since the key started from them).
 
 - **Labeling speed** (2026-10-26: "speed is not a huge issue right now, it can wait until later"). Per field
   (measured 2026-10-26): labeling 2.8 s with pages one after another, 0.85-1.1 s with pages at once; a call's
