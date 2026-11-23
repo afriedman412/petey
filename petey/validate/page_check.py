@@ -590,12 +590,14 @@ def record_path(bpt: Path, bp: Optional[dict] = None) -> Path:
     rl / fl): a library blueprint and its side copy of the same name keep separate records, and so does every
     version of one file (2026-10-06: the pre-loop copy and the post-loop blueprint shared a record, the post-loop
     check overwrote the pre-loop verdicts, and a re-run loop from the pre-loop copy lost the page check's flags)."""
-    from petey_dataset import SOURCES
+    from petey_dataset import BLUEPRINTS
     if bp is None:
         bp = yaml.load(bpt.read_text(encoding="utf-8"), Loader=_LOADER) or {}
     rp = bpt.resolve()
-    tag = next((t for t, d in SOURCES.items() if rp.parent == d.resolve()), None)
-    stem = f"{tag}__{bpt.stem}" if tag else f"{bpt.stem}__{hashlib.sha256(str(rp).encode()).hexdigest()[:6]}"
+    # a dataset blueprint's file name is its review id (<source>__<stem>, one folder since 2026-11-22): the same
+    # record names as when each source had its own folder
+    in_dataset = rp.parent == BLUEPRINTS.resolve() and "__" in bpt.stem
+    stem = bpt.stem if in_dataset else f"{bpt.stem}__{hashlib.sha256(str(rp).encode()).hexdigest()[:6]}"
     return OUT / f"{stem}__{fields_hash(bp)}.json"
 
 

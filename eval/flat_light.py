@@ -65,7 +65,7 @@ _LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 KEEP = 0.6           # Jev's is-it-a-field score kept (2026-10-15, non-IRS set: 96% of real boxes, 34% of false)
 BOX_CACHE = None     # a scratch finder cache when a finder_experiment patch is on (`--patch`), so the library's
                      # caches under runs/_gen_cache/boxes never see patched boxes
-OUT = RUNS / "flat" / "blueprints"
+OUT = BLUEPRINTS                       # a flat form is fl__<form id>.bpt in the one blueprint folder (2026-11-22)
 MARK = {"checkbox", "radio"}
 PATCH = None         # the finder_experiment patch the boxes were found under
 STRUCTURE = False    # tables and repeated blocks (step 4) found and named by; off (Andrew, 2026-11-04: "let's
@@ -590,7 +590,7 @@ def _pct(a, b) -> str:
 def run_pair(fid: str, raw: Path, twin: Path, truth: Path | None, workers: int) -> dict:
     bp, info = build(raw, fid, workers=workers)
     OUT.mkdir(parents=True, exist_ok=True)
-    out = OUT / f"{fid}.bpt"
+    out = OUT / f"fl__{fid}.bpt"
     out.write_text(yaml.safe_dump(bp, sort_keys=False, allow_unicode=True, default_flow_style=False), encoding="utf-8")
     widgets = widget_rects(twin)
     rec = {"form": fid, "raw": str(raw), "twin": str(twin), "blueprint": str(out),

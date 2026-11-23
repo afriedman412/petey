@@ -40,7 +40,7 @@ class TestForm:
 
     def blueprint(self) -> Path:
         """The blueprint to run: the committed one, else the side copy."""
-        p = BLUEPRINTS / f"{self.stem}.bpt"
+        p = BLUEPRINTS / f"lib__{self.stem}.bpt"
         if p.exists():
             return p
         if self.side_copy:
@@ -49,7 +49,7 @@ class TestForm:
 
     @property
     def in_library(self) -> bool:
-        return (BLUEPRINTS / f"{self.stem}.bpt").exists()
+        return (BLUEPRINTS / f"lib__{self.stem}.bpt").exists()
 
 
 TEST_FORMS: tuple[TestForm, ...] = (

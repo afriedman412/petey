@@ -118,17 +118,18 @@ class Library:
     def __init__(self, directory: Path = BLUEPRINTS) -> None:
         forms, titles = _registry()
         self.entries: list[Entry] = []
-        for p in sorted(directory.glob("*.bpt")):
+        for p in sorted(directory.glob("lib__*.bpt")):          # the library's files (one folder since 2026-11-22)
+            stem = p.stem[len("lib__"):]
             bp = yaml.load(p.read_text(encoding="utf-8"), Loader=_LOADER) or {}
             blank = resolve_blank(bp)
             tri = set()
             if blank is not None:
                 with pymupdf.open(str(blank)) as d:
                     tri = _trigrams(d)
-            verdicts = (load_verdicts(f"lib__{p.stem}").get("verdicts") or {})
-            fid = forms.get(p.stem)
+            verdicts = (load_verdicts(f"lib__{stem}").get("verdicts") or {})
+            fid = forms.get(stem)
             self.entries.append(Entry(
-                stem=p.stem, path=p, form_id=fid, title=titles.get(fid) if fid else None,
+                stem=stem, path=p, form_id=fid, title=titles.get(fid) if fid else None,
                 fields=len(bp.get("fields") or {}),
                 accepted=sum(1 for v in verdicts.values() if v.get("verdict") == "accept"),
                 paths=_widget_paths(bp), trigrams=tri))

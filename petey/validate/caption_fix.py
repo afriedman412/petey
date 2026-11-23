@@ -34,14 +34,14 @@ from typing import Optional
 
 import yaml
 
-from petey.paths import RUNS
+from petey.paths import BLUEPRINTS, RUNS
 from petey.validate import page_check
 from petey.validate.retype import resolve_blank
 
 _LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 MODEL = "gemini-3.8-flash"
-OUT = RUNS / "judge_eval" / "blueprints"
+OUT = BLUEPRINTS                     # one blueprint folder since 2026-11-22; a judge-eval run is je__<form>
 MARGIN_Y = 90                         # px above / below the group at the page check's ~200 dpi (~32 pt); full width,
                                       # since a caption can run far right of its box (a first try cut them at 150 pt)
 
@@ -104,7 +104,7 @@ def flagged_groups(bp: dict) -> list[str]:
 
 
 def fix_form(form: str, *, model: str, client, dry: bool, log=print) -> dict:
-    bpt = OUT / f"{form}.bpt"
+    bpt = OUT / f"je__{form}.bpt"
     if not bpt.exists():
         return {"form": form, "skipped": "no blueprint"}
     bp = yaml.load(bpt.read_text(encoding="utf-8"), Loader=_LOADER) or {}

@@ -49,7 +49,8 @@ from petey.validate import field_ids, page_check
 _LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 E = RUNS / "judge_eval"
-WORK, OUT, RECORDS = E / "work", E / "blueprints", E / "form_runs"
+WORK, RECORDS = E / "work", E / "form_runs"
+OUT = BLUEPRINTS                     # a run is je__<form>.bpt in the one blueprint folder (2026-11-22)
 UNSTABLE = ("review cap", "max iterations")
 FIRST_MODEL = model_for("page_check_first")   # round 0: every field (Andrew, 2026-10-06: Gemini for the first run ...
 LOOP_MODEL = model_for("page_check_loop")     # ... Opus for the loop: the changed fields and their neighbours)
@@ -247,7 +248,7 @@ def _stamp_record(bp: dict, rec_path: Path, model: str) -> None:
 
 def run(form: str, blank: Path, *, reloop: bool = False, library: bool = True, structure: Optional[str] = None, names: Optional[str] = None, first_model: str = FIRST_MODEL,
         loop_model: str = LOOP_MODEL, rebuild_set: bool = False, log=print) -> dict:
-    lib = BLUEPRINTS / f"{form}.bpt"
+    lib = BLUEPRINTS / f"lib__{form}.bpt"
     rec = Record(form, blank, lib if lib.exists() else None)
     prev = rec.archive_previous()
     from petey.validate.provenance import code_version
@@ -313,7 +314,7 @@ def run(form: str, blank: Path, *, reloop: bool = False, library: bool = True, s
     current = page_check.verdicts(bp)
     rec.data["result"] = {"status": result["status"], "stop": stop, "stable": stable,
                           "review_rounds": result.get("review_rounds"), "residue": result.get("residue"),
-                          "finished": _now(), "bpt": _rel(OUT / f"{form}.bpt")}
+                          "finished": _now(), "bpt": _rel(OUT / f"je__{form}.bpt")}
     rec.save()
 
     # the blueprint, once
@@ -323,13 +324,13 @@ def run(form: str, blank: Path, *, reloop: bool = False, library: bool = True, s
     bp["x_petey_run"] = {"record": _rel(rec.path), "status": result["status"], "stop": stop, "stable": stable,
                          "rounds": len(rec.data["rounds"]) - 1, "review_rounds": result.get("review_rounds"),
                          "when": _now()}
-    out = OUT / f"{form}.bpt"
+    out = OUT / f"je__{form}.bpt"
     if out.exists() and "x_petey_run" not in (yaml.load(out.read_text(encoding="utf-8"), Loader=_LOADER) or {}):
         # a side copy made before form_run (an earlier batch): kept beside the work copy, out of the review page
         out.replace(WORK / f"{form}.before_form_run.bpt")
     _dump(bp, out)
     log(f"[run] {form}: {result['status']} ({stop}); {'stable' if stable else 'NOT stable'}; "
-        f"{bp['x_petey_page_check']['flagged']} page-check flags; wrote {OUT / f'{form}.bpt'}")
+        f"{bp['x_petey_page_check']['flagged']} page-check flags; wrote {out}")
 
     if library and lib.exists():
         res = page_check.check(lib, model=first_model, log=log)
