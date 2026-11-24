@@ -724,11 +724,31 @@ A wash on F1 (seeds differ by about 0.3-0.6); unpainted trades 0.7 of precision 
 every kind, signatures most (+3.2, about 20 fields, one seed). The fear behind painting (unboxed fields training as
 background and costing recall) did not show. Painting is out of the build (petey-dataset 77c343e1).
 
+### Resolution: 1344 and 1568 px (2026-11-23 / 24)
+
+Andrew, 2026-11-23: "a manual-only experiment to evaluate training at an even higher resolution than we are currently
+using". The manual-only runs above repeated with only the resolution changed: build f3b20fb1, the `ours` arm, the same
+recipe (COCO start, 15 passes, no damage, batch 2 x 8), one class, seeds 1 and 2, each model predicting at its own
+resolution, on a box launched for it (`petey-res`, L4; the build copied from petey-train and checked against the home
+copy). Full test side, 1,067 pages, cut on val; `petey-dataset/runs/training/res_results.txt`:
+
+| resolution | test F1, s1 / s2 | mean | P (mean) | R (mean) | val F1 (mean) | training |
+|---|---|---|---|---|---|---|
+| 1120 (the recipe) | 89.1 / 88.8 | 89.0 | 90.7 | 87.2 | 87.0 | 2.0 h |
+| 1344 | 88.8 / 89.0 | 88.9 | 90.3 | 87.6 | 87.5 | 2.8 h |
+| 1568 | 89.1 / 89.6 | 89.4 | 90.3 | 88.4 | 88.0 | 4.0 h |
+
+1344 is level. 1568 is perhaps half a point up on test and one on val, nearly all recall; both of its seeds beat both
+1120 seeds on val, but on test only one does, and rerun noise has been as large as 1.3, so the gain is not proven. It
+costs twice the training time and slower prediction. Nothing like 576 -> 1120 (88.5 -> 95.2 on the old key). The pages
+are 144 dpi (1224 x 1584 for letter), so 1568 is about their full height: going past it means a build rendered at a
+higher dpi. Four runs, about $10.
+
 ## Next, as of 2026-11-23
 
 1. ~~Score the bulk + manual run against the manual-only seeds and FFDNet-L~~ DONE 2026-11-24 (above: +0.5 on test).
 2. The key gaps the model points at: a list of pages with many found boxes the key lacks, drawn from every side with
    the k-fold's out-of-fold predictions (not the test side alone, which would favour the model).
 3. The official k-fold: k = 7, the test side as fold 0, from a build.
-4. The levers (`TODO.md`): painting on / off (DONE 2026-11-24, dropped), resolution; the 300-box cap at prediction time; a re-check of boxes near
+4. The levers (`TODO.md`): painting on / off (DONE 2026-11-24, dropped), resolution (DONE 2026-11-24, 1568 maybe +0.5); the 300-box cap at prediction time; a re-check of boxes near
    the cut.
