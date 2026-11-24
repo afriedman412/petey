@@ -36,10 +36,12 @@ in training (decided 2026-11-24). This plan says in what order. Nothing here is 
      and grouped together, a single field when its box is found. This is the number closest to extraction.
    - Box F1 stays as it is, but the key now has the boxes, so every earlier prediction (ours, FFDNet, Gemini, GPT)
      is rescored against the new key. The comparison restarts here; old numbers are not comparable with new ones.
-4. **Measure what we have before training anything** (reuse before rebuilding). On the current detector's output
-   (manual-only build f3b20fb1 and the bulk + manual run), with the new key: grouping by the 11-20 rules, rules + Jev,
-   and the 11-19 pair model. Comb boxes are neighbours of one size, so this may already be high for text groups.
-   That is the baseline, by kind and by group size.
+4. **Grouping alone, before any training: on the key's own boxes.** The key's fields handed in ungrouped, grouped by
+   the plainest rule (boxes of one size touching in a row) and by the 11-04 split-value finder; scored by answers
+   found. No detector output: the saved detector runs learned the old labels (a comb as one box) and bulk + manual is
+   out (Andrew, 2026-11-24: "we shouldn't be running anything that is only detector, and we shouldn't be doing
+   anything bulk-manual"). The 11-19 pair model and the 11-20 rules group checkboxes, not text, so they are not a
+   text baseline.
 5. **Train grouping**, manual-only (bulk pages have no groups). Andrew, 2026-11-24: grouping goes into the next full
    train (manual-only, three classes, `speckle_noise`, kept and stopped by answers found), with the step 4 baseline
    to beat:
