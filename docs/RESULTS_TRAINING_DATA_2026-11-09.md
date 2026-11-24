@@ -1,4 +1,23 @@
-# Training data for the field detector: what was built on 2026-11-09
+# Training data for the field detector: the 2026-11-09 build and the runs since (to 2026-11-14)
+
+The sections below are dated and run oldest first after the summaries; the summaries run newest first. The current
+model and its numbers are in the first summary; how each training set was built is in its own section.
+
+## Where it stands, 2026-11-14: the three-class detector, fully offline
+
+- **The current model** is the three-class detector at pass 16 (`rfdetr_3c_both_e30`): RF-DETR medium from COCO
+  weights at 1120 px, trained on training set v2 with each box labelled text / choice / hand-written (set `v2_3c`).
+  It finds and types its own fields, so with the local signature judge after it nothing calls an API.
+- **On the 430 test pages:** fields found **93.4**, boxes found 93.9, typed right 98.1%, signatures 82.2, checkboxes
+  94.7. The online pipeline (v2 boxes + type model + judge + Jev) is 93.9 / 87.9 on signatures; Gemini 96.4, GPT 95.2,
+  FFDNet-L 93.0, Claude Opus 5 90.0 (all on the 11-06 prompt).
+- **The gap to the frontier models is boxes we miss, not joining:** at box level our scores rise 0.5-1 and theirs fall
+  3. Of the offline model's 1,549 missed key boxes, 980 have nothing of ours touching them. The bulk data is not the
+  cause: it lowers misses on your forms and on the scraped ones.
+- **Off our own data (CommonForms, 797 pages not in our training):** three-class 89.4, v2 89.7, FFDNet-L 91.7 (trained
+  on CommonForms). The bulk data is worth +4.5 there against +2.0 on our test.
+- **More passes on the same data are spent:** 15 to 16 passes gave +0.6 fields and +3 signatures, then flat. What is
+  next is in "Next" at the end.
 
 ## Update, 2026-11-13: training set v2 (your forms + the bulk data), COCO start
 
@@ -469,7 +488,7 @@ the 269 shared pages: ours + the step 90.2, FFDNet-L with our typing 74.9, Gemin
 were sent the 11-02 prompt, which counted printed names as hand-written, so their signature numbers are not a fair
 comparison until they are rerun on the 11-06 prompt.
 
-### Next
+### Next, as of 2026-11-13 (current list at the end)
 
 1. Cut detector boxes along their captions (the light path's line-split and part rules on the detector's boxes), judged
    on F1: aimed at split values and captioned parts.
@@ -477,6 +496,31 @@ comparison until they are rerun on the 11-06 prompt.
 3. The signature step into the typing code for real (a branch, tests).
 
 ## The three-class run, the box-level score, CommonForms (2026-11-14)
+
+### The three-class training set (`v2_3c`, 2026-11-13)
+
+Andrew, 11-13: "retrain the whole model with typing included in the data." Same pages and boxes as v2; each box now
+carries one of three classes: text, choice, hand-written (signatures). Your forms bring their own types. The scraped
+forms needed signatures added, since publishers almost never mark a signature line as one:
+
+- the signature judge (`runs/signature_judge_2026-11-11`) scored all 740,354 scraped text boxes locally, and Jev
+  checked the 26,044 it was unsure of, on the box ($3.65; `three_class/jev_box.py`): **16,532 scraped signatures**,
+  merged into the labels by `three_class/merge_3c.py`;
+
+- checked before training (Andrew asked; `three_class/verify.txt`): on your validated bulk forms 126 signatures marked,
+  120 right (95.2% precise), 120 of 136 found (88.2%), where all 136 would have been labelled text before; on a sheet
+  of 150 unseen scraped pages (`three_class/sheet/`) you judged its 72 signature calls 97% right.
+
+The run (`remote/three_class_run.sh`): COCO RF-DETR medium, 1120 px, batch 2 x accum 8, 15 passes, about 17 h on the
+L4 (~$17). Val F1 still rising at pass 15, hence the follow-on below.
+
+**Bug: class numbers.** The detector numbers its classes 0, 1, 2; the prediction script assumed 1, 2, 3, so the first
+three-class predictions (`rfdetr_3c_both`, `rfdetr_3c_both_cf`) have the wrong types (the boxes are right). Fixed in
+`remote/predict.py`; the 15-pass checkpoint was predicted again as `rfdetr_3c_e15` (+ `_cf`), which is what the tables
+below use. Lesson: check class numbers against a page's known answers.
+
+At 15 passes, beside the online pipeline: typed right 97.9% vs 98.0%, checkboxes 93.8 vs 93.2; signatures 61.3 from
+the detector alone, 79.1 with the local judge after it (the judge overrides), 77.7 if either says signature.
 
 ### The three-class detector carried past 15 passes
 
@@ -551,11 +595,140 @@ inside). FFDNet-L leads by 2 on its home data; we lead it by 0.6 on ours.
 4. Duplicates (2,452 forms with an earlier copy): drop or down-weight.
 5. Checkbox resizer (measured, skipped: see decision 7).
 6. Office-use blocks and glyph radios where even FFDNet is silent: a separate pass or hand review.
-7. The validated set's own missing signatures (decision 6 list).
+7. The validated set's own missing signatures (decision 6 list). Done 11-11 / 12: the signature labels were cleaned
+   across the library from your review sheets (354 added, 106 removed on split-v2 forms); v2 carries them.
 
-## Next
+## Next, as of 2026-11-09 (all done)
 
 1. Training started 2026-11-09 ~23:20 ET on the box: ours first, both right after (W&B project petey-detector).
 2. The GPU box (`runs/training/remote/REMOTE.md`): the runs above; predict on key_pages; bring predictions home; `cut_and_score.py`.
 3. The hybrid (step 1 of the 2026-11-08 plan): each detector's boxes through the light path's typing / grouping /
    splits / printed for the full structure score.
+
+## Next, as of 2026-11-14
+
+1. **Grouping without Jev**, now the biggest gap (checkbox groups 59.7 online against Gemini / GPT 92-93): a "part of
+   a group" class on the detector, then attaching the boxes the rules leave alone (`TODO.md`, 11-14 entry;
+   `PLAN_LOCAL_STAGES` B). The three-class model has not yet been through the grouping and split stages.
+
+2. **The fields we miss entirely** (980 of the offline model's 1,549 misses): a 1344 px run for the narrow and small
+   boxes; cutting detector boxes along their captions for split values and captioned parts.
+
+3. **The 300-box cap:** RF-DETR returns at most 300 boxes a page; 6 key pages have more (recall ~81 on the 3 held-out
+   ones). Fix at prediction time, no retrain (`TODO.md`, 11-14 entry).
+
+4. **For the whitepaper:** a k-fold on v2, intervals, publisher weighting (`PLAN_LOCAL_STAGES` C2 / C3); the group
+   class and a raised box cap can ride on that retrain.
+
+5. **Andrew's calls:** whether the published pipeline is offline only (judge alone) or offers Jev as an option; when to
+   retrain with new labels.
+
+## The manual-only k-fold, the misses, and the first runs from a dataset build (2026-11-22 / 23)
+
+All scores are fields found F1 with the current scorer (open lines height-free since 11-20), cut picked on val.
+
+### The k-fold, k = 5, manual only (`runs/training/kfold_v2_eval.py`, results in `kfold_v2_results.txt`)
+
+Decided first (Andrew, 2026-11-22; `DATASET_RULES.md`, Splits): the k-fold trains on manual forms only (the same recipe
+as the main model, only the data differs); the official one is k = 7 with the test side as fold 0, so that fold lines
+up page for page with the main model; more data means repeating with a new seed, not more folds. This first look was
+k = 5 over every manual form (the test side included, exported for it), format groups of split v2 kept whole, the
+11-21 "none" pilot recipe (COCO start, 1120 px, 15 passes, no damage), five L4 boxes side by side (about 2.1 h each).
+Labels: the 11-12 export for older forms, current blueprints for newer ones; scored against the old two-page key.
+
+| fold | 0 | 1 | 2 | 3 | 4 | mean (sd) | pooled | 95% interval (format groups resampled) |
+|---|---|---|---|---|---|---|---|---|
+| F1 | 85.5 | 90.7 | 87.5 | 88.2 | 89.7 | 88.3 (2.0) | 88.3 | 87.0 - 89.4 |
+
+Held-out forms by side: train 88.4, val 86.9, test 89.3: the test side is not unusually easy or hard. The spread (sd 2.0
+against 0.7 on 11-10) holds the scorer change, more forms, and run noise (the two "none" pilot seeds were 1.3 apart).
+
+### Where the misses are (2,731 held-out pages, the scorer's own matching)
+
+- 39% of misses are boxes the model drew but scored under the cut; a separate cut for line-shaped boxes did not help
+  (pooled 88.3 either way): near the cut, as many boxes are wrong as right.
+- About 40% are the key and the model drawing the same field differently: checkbox boxes the publisher's widget size
+  rather than the printed box (both ways: the California courts' 9 pt widgets in 18 x 9 pt boxes, oversized squares
+  round printed circles); values in parts both ways (NJ-1040's digit cells and IRS cents boxes split in the key, an
+  SSN in one key box drawn in three parts by the model); captions inside table cells.
+- 17% are real misses: fields with no printed line or box, checkboxes under 8 pt, and 901 misses on seven pages over
+  the 300-box cap.
+- Decided from it (Andrew, `DATASET_RULES.md`): a checkbox is its printed box; dollars and cents are one field; dates
+  and SSNs stay in parts, joined by text grouping; a table-cell field is the whole cell, caption included.
+
+### The checkbox fix
+
+The review page's "rightsize checkboxes" (`petey_review/form_tools.py`) accepted printed outlines up to 1.4 : 1, so it
+never snapped the courts' wide boxes; now 2.2 : 1 (the table-cell guard keeps cells out; a test added). Run over the
+library: 13,043 boxes on 928 forms (3,429 on 316 forms in the key); samples checked by Andrew; 912 working copies saved,
+committed with the key rebuilt by side (petey-dataset f44fe993, f3b20fb1). An earlier sweep of mine was taken back: it
+moved drop-shadow checkboxes 1 pt onto their shadows (bm__sd_1516712).
+
+### Manual only, from build f3b20fb1 (`runs/training/build_eval.py`, `build_results.txt`)
+
+The first run from a dataset build: the `ours` arm (4,332 train-side images, 163,309 boxes), the k-fold recipe, two
+seeds on two boxes (2.0 h each). Scored on the full test side of the key by side (1,067 pages, every page of each
+test form, 33,282 fields):
+
+| method | F1 | P | R |
+|---|---|---|---|
+| Gemini (gemini-4-argon, the 11-16 prompt; $25.37 batch) | 93.3 | 92.9 | 93.7 |
+| FFDNet-L (cut 0.3) | 90.1 | 89.8 | 90.5 |
+| ours, manual only, seed 1 (cut 0.50) | 89.1 | 90.2 | 88.0 |
+| ours, manual only, seed 2 (cut 0.55) | 88.8 | 91.2 | 86.5 |
+
+Seeds 0.3 apart. On the 405 test pages in both the old and the new key, scored against the new key: these two 90.0 /
+89.4, the 11-22 k-fold models 90.4, v2 (bulk + manual, 11-13) 91.4: the cleaner checkboxes did not move the
+manual-only score; bulk is worth about 1.7, all of it recall (91.4 against about 87.7). Of the new model's misses on the
+pages v2 also predicted, v2 found 42%, two thirds of them boxes the new model had drawn under its cut: bulk mostly
+makes the model surer of boxes it half sees.
+
+Misses of the new model (full test side): 45% under the cut; 32 test pages with 8 or more found boxes where the key has
+nothing (593 boxes; on the pages looked at, mostly fields the key lacks: bulk__wp_6118033's checkbox list,
+bm__sd_5180441's lines; je__opm_sf_2809's printed-answer cells are the model's mistake); adjacent fields on one line
+merged (City / State / ZIP); dense grids of light grey boxes; "Yes" / "No" printed as words to circle. Checkbox size
+problems among the misses fell (model box bigger than the key's: 13% to 10% of misses, checkboxes' share 54% to 32%).
+
+### Bulk + manual, from build 89386fa0
+
+The build's bulk half, built on the box (`PLAN_DATASET_BUILD_2026-11-22.md`, step 4): the `both` arm, 40,254 images and
+1.15 M boxes, bulk pages painted (FFDNet's leftover boxes), one class, the same recipe and val side as the manual-only
+run (15 passes, no damage). Full test side, 1,067 pages:
+
+| method | test F1 | P | R | val F1 |
+|---|---|---|---|---|
+| bulk + manual (cut 0.45) | 89.4 | 88.9 | 89.9 | 89.2 |
+| manual only, seed 1 | 89.1 | 90.2 | 88.0 | 87.2 |
+| manual only, seed 2 | 88.8 | 91.2 | 86.5 | 86.7 |
+
+Bulk adds about 2 on val but only 0.3-0.6 on test: recall up 2-3, precision down 1-2. Still under FFDNet-L (90.1) and
+Gemini (93.3) on the same pages. This run is single-class and painted; the next full train (three classes, no
+painting, signature fields added, damage; `PLAN_NEXT_TRAIN_2026-11-23.md`) is the one for the write-up.
+
+### Painting on or off (2026-11-24)
+
+Andrew, 2026-11-23: "ambiguity in the training data is normal, painting is adding to the problem"; tested "in a way
+that doesn't involve the 17-hour training run". FFDNet's boxes with no publisher box under them had been painted white
+on bulk pages (52,434 areas on 12,053 of 37,041 pages, 4.9% of bulk fields). Two arms differing only in the bulk
+image: the 4,332 manual train pages plus the same 3,832 bulk forms (8,003 pages; 2,600 of them painted, 10,979 areas),
+the unpainted pages rendered by the same build code and checked box for box against the painted rows. 89386fa0's
+recipe cut to 6 passes, seed 1, one class, on petey-probe (A10G, about 2.3 h an arm). Full test side, cut on val (0.45
+both); `petey-dataset/runs/training/paint_test_2026-11-23/`:
+
+| arm | test F1 | P | R | text R | choice R | printed R (622) |
+|---|---|---|---|---|---|---|
+| painted | 88.5 | 89.3 | 87.7 | 86.1 | 91.6 | 87.8 |
+| unpainted | 88.5 | 88.6 | 88.3 | 86.6 | 92.4 | 91.0 |
+
+A wash on F1 (seeds differ by about 0.3-0.6); unpainted trades 0.7 of precision for 0.6 of recall, recall up for
+every kind, signatures most (+3.2, about 20 fields, one seed). The fear behind painting (unboxed fields training as
+background and costing recall) did not show. Painting is out of the build (petey-dataset 77c343e1).
+
+## Next, as of 2026-11-23
+
+1. ~~Score the bulk + manual run against the manual-only seeds and FFDNet-L~~ DONE 2026-11-24 (above: +0.5 on test).
+2. The key gaps the model points at: a list of pages with many found boxes the key lacks, drawn from every side with
+   the k-fold's out-of-fold predictions (not the test side alone, which would favour the model).
+3. The official k-fold: k = 7, the test side as fold 0, from a build.
+4. The levers (`TODO.md`): painting on / off (DONE 2026-11-24, dropped), resolution; the 300-box cap at prediction time; a re-check of boxes near
+   the cut.

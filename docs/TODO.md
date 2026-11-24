@@ -126,6 +126,74 @@ source wherever the pipeline predicts; (2) rename the back half for what it is (
 finder for the review page's Add / remove suggestions and the sweeps until the detector replaces it there (suggestions
 from detector boxes with no field under them). A branch with tests; the change list to Andrew before edits. After the
 publication checks (`docs/PLAN_LOCAL_STAGES_2026-11-13.md`). The "light" baseline's saved predictions stay scoreable.
+Ingestion too (2026-11-23, Andrew: "we aren't using the models we're training?"): the stagers that draft new forms'
+blueprints for review (`acquisition/safedocs_stage.py`, `stage_sample.py`) still run the light path
+(`flat_light.build` + `step2flat`'s flattening); drafting with the detector would give better first drafts (light about
+87 F1, the detector about 89-91 on the test side).
+
+## Move `acquisition/` out of the ignored folder (2026-11-23, Andrew: "all the dataset pieces should live in the petey-dataset repo"; the stagers are ingestion: "it should live in the app")
+
+`petey/acquisition/` is gitignored and tracked nowhere (`petey-2/acquisition` links to it and it links back). Split:
+- **petey-dataset, tracked:** the scrapers and probes (`municipal_scrape.py`: the `wild_gov` set; `publisher_scrape.py`;
+  `safedocs_candidates.py`, `safedocs_fetch.py`: the `wild_private` set; `probe_acroform.py`; `corpus_form_demand.py`),
+  `README.md` and `FINDINGS 2026-09-28.md`; beside the two scripts already in `runs/acquisition/publishers/`.
+- **petey, tracked (the app's ingestion):** the stagers (`safedocs_stage.py`, `stage_sample.py`,
+  `add_signature_fields.py`). `safedocs_stage.py` now imports `widget_boxes` from `petey_dataset.bulk` (moved there
+  2026-11-23 for the dataset build's bulk half); that edit is on disk only until the move.
+- **`readcold/` (130 MB):** filled example documents (bank statements, EOBs, pay stubs, utility bills, patient intake,
+  remittance advice) from an early cold-reading test: to S3 with checksums, or deleted if that test is retired.
+- Then remove the link loop, and point petey-dataset's old training scripts (`runs/training/export.py`,
+  `screen.py`, `decide.py`, which still import `safedocs_stage`) at `petey_dataset.bulk`, or retire them (the build
+  replaces them).
+
+## The next full train (2026-11-23; plan: `docs/PLAN_NEXT_TRAIN_2026-11-23.md`)
+
+Three classes, bulk + manual, from a build: bulk signature fields added (the 11-23 signature pass), no painting (the
+"Model training mechanics" chat's test), `speckle_noise` damage, up to 30 passes kept and stopped by our score, the box
+cap raised, the resolution from the `petey-res` test, the label-rule sweep first (dollars and cents one field, a table
+cell's field the whole cell; half a day, Andrew, 2026-11-24). Then the official k = 7 k-fold. Results decide parts of
+the write-up.
+
+## Key gaps on the test side: resolved (2026-11-23)
+
+The test pages where the manual-only model (build f3b20fb1) found 8 or more fields the key lacked were empty pages in
+that key that have fields now (bulk__wp_6118033 p3 / p6 / p8 / p10, safe__wp_3568830 p4, bm__sd_5180441 p3 / p4 / p6,
+bulk__wg_d7e1537e0bcb p2: filled since, Andrew), the model's mistake (je__opm_sf_2809 p6 / p7 / p9 and
+wild__wg_10ba6030b6f8 p6 / p7 / p9: cells holding printed answers), or fine on a look (bm__sd_4594707 p1,
+wild__wg_0d7869c81894 p5, Andrew). The pages with key fields and 8-21 extra model boxes are mostly the model boxing
+empty space. Open: je__opm_sf_2809 and wild__wg_10ba6030b6f8 look like the same form (Andrew), both on the test side,
+so counted twice: archive or ignore one if it is the same edition. The next key gap check should draw from every side
+(the k-fold's out-of-fold predictions), not the test side alone.
+
+## Retrain the signature judge with initials (2026-11-23, Andrew: "add re-training the signature detector with intials to the TO DO")
+
+The signature judge (`runs/signature_judge_2026-11-11/`, a logistic regression on the printed words around a box) was
+trained on signatures only (initials labelled "not", Andrew 2026-11-11), but since 11-21 printed means signatures and
+initials (257 initials marked on 92 manual forms, `initials_check`). On the bulk signature pass's check set (86
+validated scraped forms on val / test), 15 of the 41 printed fields it missed are initials. Refit it with initials as
+printed (the labels: the 11-21 initials marks plus the signatures it already uses), cut on val as before; then the bulk
+pass can type initials too, and Jev's question widened to "signature or initials" to match.
+
+## Pick checkpoints and stop training by our own score (2026-11-23, Andrew: "add it to the TODO")
+
+RF-DETR keeps the checkpoint with the best mAP (`checkpoint_best_total.pth`) and stops early on mAP; its logged val F1
+is its own (box for box at IoU 0.5 against the training labels, at the best of 101 cuts found on the same pages). We
+report our scorer (answers, not boxes: split values whole, open lines height-free, the key's ignored fields out, the cut
+picked on val). They disagree enough to matter: the 11-14 three-class run stopped on a mAP peak while our F1 was still
+level. Fix: after each pass, score the model on the val pages with `petey_dataset.benchmark.score` (954 pages, about a
+minute) and keep and stop by that, either as a hook in `remote/train.py` or by saving every pass's checkpoint and
+scoring them at home. Before the next run (the official k = 7 k-fold). The loss itself stays RF-DETR's (F1 has no
+gradient); matching the labels to the scorer (no height penalty on open lines) is a separate, bigger change, worth it
+only if open lines stay a large miss bucket.
+
+## Dataset build follow-ups (2026-11-23)
+
+- **Pin OpenCV in petey-dataset's `pyproject.toml`** (`opencv-python-headless==5.0.0.93`, this Mac's): the key's
+  open-line marking (`petey_dataset/benchmark/cells.py`) imports `cv2`, which the dependencies leave out, so a fresh
+  build environment fails there (the box's first bulk build, 2026-11-23); pinned, since it decides which fields are
+  open lines.
+- **Remove the one-off permission rules** in `petey-2/.claude/settings.local.json` (the IAM role `petey-train-pdfs-read`
+  is made and attached to `petey-train`; the rules were only for making it).
 
 ## The detector's 300-box cap (2026-11-14, Andrew: "this places a limitation on the functionality"; "put this on the TO DO")
 
@@ -138,6 +206,32 @@ trained size), joined (a box crossing the middle kept by the half holding its ce
 half still fills it. Trigger on boxes above a low score, not raw entries (the three-class model lists a box once per
 type, so 145 pages fill 300 entries). Check on the 6 crowded key pages before / after. Separately, raise the cap at the
 next retrain: the COCO weights load only at 300 slots, so train.py would load the rest and start the extra slots fresh.
+
+## Detector levers: bulk, painting, resolution (2026-11-22, Andrew: "we have some levers we can try if we need to improve the model ... put em in TO DO")
+
+To try if the detector needs improving, as matched arms that differ only in the one thing (same recipe, same data
+commit once the dataset build exists, scored on the same test pages):
+- **Bulk forms.** At 576 px bulk + manual beat manual only by 1.8 on the same 270 test pages (88.5 -> 90.3, all
+  recall; 2026-11-10). Never measured cleanly at 1120 px: manual only 95.2 vs bulk + manual 94.1 had 15 passes
+  against 3 and the FFDetr start; v2's +2.0 over the earlier COCO-start model mixes bulk with that week's label
+  cleanup. Open: does the +1.8 hold at 1120? First read (2026-11-23, 405 test pages in both keys, scored against the
+  by-side key): v2 bulk + manual 91.4 vs manual only from build f3b20fb1 90.0 / 89.4 (two seeds) and the 11-22 k-fold
+  90.4, all of the gap recall (91.4 vs ~87.7). Bulk looks worth about 1.5-2 at 1120 too; not yet a matched pair (v2
+  trained on 11-12 labels). DONE 2026-11-24, matched (same recipe, by-side test, 1,067 pages;
+  `petey-dataset/runs/training/build_both_results.txt`): bulk + manual (build 89386fa0, painted, seed 1) 89.4 (P 88.9
+  R 89.9) vs manual only (build f3b20fb1) 89.1 / 88.8: bulk is worth about +0.5 on test (+2 on val), recall up 2-3,
+  precision down 1-2; recall by kind text 88.6 vs 86.3 / 84.6, choice 93.2 vs 92.2 / 91.3, printed 88.1 vs 88.1 / 86.7.
+- **Painting.** DONE 2026-11-24: dropped (Andrew, 2026-11-23: "ambiguity in the training data is normal, painting is
+  adding to the problem"; build change in petey-dataset 77c343e1). FFDNet's boxes with no publisher box under them
+  had been painted white on the bulk pages (`runs/training/v1/ffd_ignore.json`, 52,977 areas at score 0.3, 4.9% of
+  bulk fields). Matched short test (`petey-dataset/runs/training/paint_test_2026-11-23/`: manual train pages + the
+  same 8,003 bulk pages painted or not, 6 passes, seed 1, by-side test): F1 88.5 both; unpainted P 88.6 vs 89.3, R
+  88.3 vs 87.7; recall by kind text 86.6 vs 86.1, choice 92.4 vs 91.6, printed 91.0 vs 87.8 (622 fields). A wash on
+  F1, recall up for every kind.
+- **Resolution.** 576 -> 1120 px was the biggest single gain (ours 88.5 -> 95.2, 2026-11-10); 1344 px is untried
+  (open since the 11-14 handoff). DONE 2026-11-24 (manual only, build f3b20fb1, two seeds each, by-side test; `petey-dataset/runs/training/res_results.txt`):
+  1120 89.1 / 88.8, 1344 88.8 / 89.0, 1568 89.1 / 89.6 (val means 87.0 / 87.5 / 88.0). 1568 is maybe +0.5, within rerun
+  noise, at twice the training time; 1344 is level. 1568 is about the 144 dpi pages' full height. Box `petey-res` stopped.
 
 ## Grouping: left out for now (2026-11-20, Andrew: "let's just leave grouping out for now")
 
@@ -154,6 +248,15 @@ wider candidates cover.
 
 `docs/PLAN_LOCAL_STAGES_2026-11-13.md`: grouping and the signature step without Jev, the CommonForms test pages as an
 outside benchmark, intervals / publisher weighting / a k-fold on the v2 detector, the hard-field levers.
+
+## Detector speed on an average Windows laptop (2026-11-23, Andrew: "lets put that on the TO DO")
+
+Not urgent (Andrew: "speed isn't a huge concern -- the structure of the system means it only needs to build the
+blueprint one time. so even if it's a couple seconds per page, that's tolerable"). Measured so far: RF-DETR on the M1
+Pro, unoptimised float32, 0.79 s a page on the CPU (8 threads), 0.25 s on its GPU. Never measured on a Windows-class
+machine (office laptop: Core i5 / i7 or Ryzen 5 / 7, 8-16 GB, no NVIDIA GPU); estimate 1.5-2 s a page as is, under
+1 s through ONNX Runtime or OpenVINO. To do: time the offline pipeline per page on a 4-core CPU-only box (or the M1
+held to 4 threads, GPU off), detector and the small models separately.
 
 ## Take the Haiku title / author reading out of ingestion for production (2026-11-22, Andrew: "let's make a note to take this out of the ingestion process when this goes to production -- haiku breaks our offline rule")
 
@@ -214,6 +317,18 @@ blueprint versioned: every save a new version with what changed, when and by who
 recorded with it (the audit trail, see the 2026-10-26 positioning: "just the blueprint version"; extract's `_meta`
 records the blank's hash, not the blueprint revision). The working copy's change log (`draft.log`) already lists each
 save's changes and is thrown away on save; it is the natural first entry.
+
+## Build the extractor; remodel the web app for consumers (2026-11-22, Andrew: "we actually need to build the extractor, and generally remodel the web app for consumer use")
+
+Today's web app is the review page, a tool for validating blueprints. The product needs the extractor itself (a
+filled copy in, values out, read from the page at the blueprint's boxes) and a web app built around that for
+customers, not reviewers.
+
+- **Straighten crooked pages** (2026-11-22, Andrew: "extractor automatically straightens crooked documents ...
+  something we should consider"). Before reading at the boxes, line the filled page up with the blank (find the tilt
+  and offset, rotate and shift to match) so a slightly turned or shifted page still reads at the right places. Note:
+  crooked pages mostly come from scans and phone photos, which are out of scope today (clean digital PDFs only), so
+  this would widen the scope; a digital PDF can still arrive rotated 90 / 180 degrees or with a different page size.
 
 ## Later (parked by Andrew)
 

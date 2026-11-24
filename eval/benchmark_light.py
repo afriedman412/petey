@@ -1,5 +1,5 @@
 """The light path as a flat-structure benchmark baseline (Andrew, 2026-10-30: "ok let's see how light path does"): each
-key page's flat PDF (runs/benchmark/key/pages) through `flat_light.build` (finder, Jev screen, line splits, type
+key page's flat PDF (the dataset's runs/benchmark/key/pages) through `flat_light.build` (finder, Jev screen, line splits, type
 model, option groups, printed fields, split values), as one arm:
 
     light          the light path as it is; its split values come off its blueprint's Split Field tags (one arm
@@ -36,8 +36,12 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "eval"))
 sys.path.insert(0, str(ROOT))
-KEY = ROOT / "runs" / "benchmark" / "key"
-OUT = ROOT / "runs" / "benchmark" / "predictions"
+# the key and the predictions live in the dataset since the repo split (2026-11-05); `runs/` beside this repo no
+# longer holds them (Andrew, 2026-11-07: "can you fix that")
+import petey_dataset  # noqa: E402
+
+KEY = petey_dataset.KEY
+OUT = petey_dataset.BENCHMARK / "predictions"
 ARMS = ("light",)
 
 

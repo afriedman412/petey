@@ -184,6 +184,16 @@ Fields that exist but are drawn wrong (2026-10-28, Andrew; not looked into yet).
   with identifying fields where there are two lines within one field (text)". One text field printed over two ruled
   lines: the reverse of BENCHMARK_JUDGEMENT_QS 1 (one line holding several fields). Cf. split lines being fine as
   x_line_1..N (2026-10-22), which is about naming, not finding.
+- [bulk__wg_7bfcd943204a](http://localhost:5005/#review/bulk__wg_7bfcd943204a) (2026-11-11, Andrew): "extremely short (height-wise) fields proposed at the
+  bottom". A scraped one-page form (publisher fields only). The signature line at the foot is typed underscores at
+  12 pt with 9 pt captions under it (Parent/Guardian Signature, Date, Provider Director Signature, Date); the
+  publisher's four fields sit on it 7.9 pt tall, half the height of their own line: [wg_7bfcd943204a_32](http://localhost:5005/#review/bulk__wg_7bfcd943204a/32),
+  [wg_7bfcd943204a_33](http://localhost:5005/#review/bulk__wg_7bfcd943204a/33), [wg_7bfcd943204a_34](http://localhost:5005/#review/bulk__wg_7bfcd943204a/34), [wg_7bfcd943204a_35](http://localhost:5005/#review/bulk__wg_7bfcd943204a/35), all typed text (the two
+  signatures should be printed). A fifth, [wg_7bfcd943204a_1](http://localhost:5005/#review/bulk__wg_7bfcd943204a/1), is a 585 x 7.9 pt strip above the rule under
+  the header. The other 30 fields are ~17.5 pt. Rare in the bulk sample: 8 of 8,592 publisher text fields are under
+  8 pt tall, on 4 forms, 5 of them here. As training labels these teach a sliver where the page shows a full line;
+  cf. "Scoring: a small box drawn a few points off is a miss" below. Not fixed; a height floor for publisher boxes
+  (snap to the printed line's height, as the checkbox snap does for marks) is the obvious fix.
 
 ### Fields missing from the blueprint
 
@@ -209,6 +219,30 @@ from the publisher's widgets, so a box the publisher made no widget for is missi
 - [bm__sd_6457354](http://localhost:5005/#review/bm__sd_6457354): the F2 / M2 boxes ("didnt get identified"); added
   by hand as [3_2](http://localhost:5005/#review/bm__sd_6457354/3_2) and
   [3_4](http://localhost:5005/#review/bm__sd_6457354/3_4).
+- [bm__pb_1cf05f9107d8](http://localhost:5005/#review/bm__pb_1cf05f9107d8) (2026-11-05): "small ovals not seen as
+  checkboxes". Cf. finder minor 3 (2026-10-27: circles and squares up to 20 pt as marks).
+- [bulk__wg_6f3c8fb0086c p1](http://localhost:5005/#review/bulk__wg_6f3c8fb0086c/p1) (2026-11-11, Andrew): "area codes missing when ( ) is provided next to a phone
+  number". A scraped form (publisher fields only). Five phone slots on the page print "Phone ( ) ______"; on four the
+  publisher drew one field after the ")" and none inside the "( )":
+  [wg_6f3c8fb0086c_9](http://localhost:5005/#review/bulk__wg_6f3c8fb0086c/9) and [wg_6f3c8fb0086c_16](http://localhost:5005/#review/bulk__wg_6f3c8fb0086c/16) (owner and contractor phones),
+  [wg_6f3c8fb0086c_34](http://localhost:5005/#review/bulk__wg_6f3c8fb0086c/34) (Phone Number) and [wg_6f3c8fb0086c_36](http://localhost:5005/#review/bulk__wg_6f3c8fb0086c/36) (Cell Phone Number). The fifth,
+  Engineer/Architect, has both: [wg_6f3c8fb0086c_30](http://localhost:5005/#review/bulk__wg_6f3c8fb0086c/30) inside the brackets and [wg_6f3c8fb0086c_31](http://localhost:5005/#review/bulk__wg_6f3c8fb0086c/31)
+  after, grouped as one phone value. Same shape as the date slot sweep (2026-11-02: printed ___/___/___ with no or
+  partial fields): the printed slot is the cue, the field to its right the giveaway. Counted over the 200 bulk forms:
+  17 phone "( )" slots, these 4 the only ones with nothing inside; not counted elsewhere. Proposed, not built: a
+  phone-slot sweep like the date one (a "( )" on a phone / fax line with no field inside and a field after it) that
+  adds the area-code field and groups it with the number as one phone value.
+- [bulk__wg_7cdec171a3f4](http://localhost:5005/#review/bulk__wg_7cdec171a3f4) (2026-11-11, Andrew): "missing ___ YES ___ NO fields as well". A scraped job
+  application (publisher fields only), nine Yes / No questions printed as "YES ____ NO ____" on
+  [p2](http://localhost:5005/#review/bulk__wg_7cdec171a3f4/p2) and [p3](http://localhost:5005/#review/bulk__wg_7cdec171a3f4/p3). Four have both blanks (e.g. [wg_7cdec171a3f4_12](http://localhost:5005/#review/bulk__wg_7cdec171a3f4/12) /
+  [wg_7cdec171a3f4_13](http://localhost:5005/#review/bulk__wg_7cdec171a3f4/13), enrolled in the Tribes), all as text boxes, none grouped as a yes / no pair (cf.
+  page over metadata: YES / NO text boxes are a choice). One has the NO blank only
+  ([wg_7cdec171a3f4_19](http://localhost:5005/#review/bulk__wg_7cdec171a3f4/19), spouse enrolled). Four have no field at all: p2 "enrolled in another tribe" and
+  "members of your immediate family", p3 "DID YOU GRADUATE" and "DO YOU HAVE A GED". Broad in the scraped set: a
+  crude count over the 200 bulk forms (a YES word and a NO word on one line, no field within 45 pt of one or both)
+  flags 373 of 478 pairs on 53 forms; spot-checked on the four worst (wp_7861370, wg_41a568f0babf, wp_418659,
+  wg_38e7229e633c), these are real questions with nothing drawn, though some may be circle-the-word rather than
+  blanks. Not fixed. The same cue-with-no-field family as the phone "( )" above and the date slot sweep.
 
 ### Option groups: what the reported cases are (looked at 2026-10-28)
 
