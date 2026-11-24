@@ -21,8 +21,8 @@ are open (see "Before writing" at the end and `docs/PLAN_LOCAL_STAGES_2026-11-13
 
 - **The problem:** turn a blank form into a machine-readable structure: every place someone writes, ticks or signs,
   what kind of answer goes there, and which boxes belong together.
-- **Why existing options fall short:** publisher widgets are incomplete (about 6% of fields missing, half of forms not
-  exactly right); open detectors trail; frontier models are accurate but cost money, are slow and send the data away.
+- **Why existing options fall short:** publisher widgets are incomplete (on 1,851 checked forms about 8% of fields missing, two
+  thirds of forms not exactly right; `docs/RESULTS_PUBLISHER_WIDGETS_2026-11-23.md`); open detectors trail; frontier models are accurate but cost money, are slow and send the data away.
 - **Contributions:** a human-validated benchmark; a leakage-checked split; a detector that beats the open baseline; a
   fully local pipeline; an analysis of which fields stay hard.
 
@@ -51,8 +51,8 @@ are open (see "Before writing" at the end and `docs/PLAN_LOCAL_STAGES_2026-11-13
 - **How labels were made:** the review page, human validation of every page, targeted sweeps (office-use fields,
   signatures, missing fields), each measured before it was accepted.
 - **The benchmark:** 2,747 key pages from 1,689 forms (122k+ fields), plus a tuning set.
-- **The scraped bulk data:** about 37,000 pages with publisher labels. Against human labels: 97.4% precision, 93.8%
-  recall; unlabelled gaps painted as ignore areas; signatures relabelled by the judge + Jev (95% precise, 88% found
+- **The scraped bulk data:** about 37,000 pages with publisher labels. Against human labels (192 validated bulk forms, 2026-11-23): 96.1%
+  precision, 90.5% recall; unlabelled gaps painted as ignore areas; signatures relabelled by the judge + Jev (95% precise, 88% found
   on the validated bulk forms; 97% right on 150 unseen pages).
 
 ## 6. The split and leakage

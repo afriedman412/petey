@@ -423,6 +423,10 @@ no widget for; a few forms carry most of the disagreement (`bulk__wg_86d2b60b89c
 the gaps with FFDNet-L's boxes was measured and barely helps (`ffd_tagging.py`): F1 95.5-95.8 at any cut, about half
 the added boxes at the middle cuts are junk; so the run keeps v1's painting.
 
+Repeated 2026-11-23 on every structure-checked form with publisher widgets, the boxes read from the PDFs
+(`RESULTS_PUBLISHER_WIDGETS_2026-11-23.md`): bulk now 96.1% / 90.5% on 192 forms, 87 exactly right; all 1,851 forms
+95.8% / 91.8%, a third exactly right; 13% of saved fields needed a box moved, reshaped or added.
+
 **The run:** both arm, 41,076 images and 1.17 M boxes, COCO RF-DETR medium at 1120 px, coco_1120's settings (L4:
 batch 2 x accum 8, kornia), 15 epochs, 65 min an epoch, 16.5 h on a g6.xlarge (no g6e capacity), about $15.
 `runs/training/remote/v2_both.sh`. Val F1 0.867 after epoch 0, best 0.910 at epoch 13, flat after.
