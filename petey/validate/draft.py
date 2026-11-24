@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Optional
 
 from petey_dataset import DRAFTS  # noqa: F401
-from petey_dataset.blueprints import draft_dir as _dir, draft_meta as meta, working  # noqa: F401
+from petey_dataset.blueprints import draft_dir as _dir, draft_meta as meta, drop_parsed, working  # noqa: F401
 
 
 def _write_meta(bid: str, m: dict) -> None:
@@ -106,6 +106,7 @@ def save(bid: str, real: Path, force: bool = False) -> dict:
     if not force and real.exists() and _sha(real) != m["base_sha"]:
         raise ValueError(f"{bid}: {real} changed on disk since the working copy was made ({m['made']})")
     shutil.copyfile(w, real)
+    drop_parsed(w)                          # the copy's parsed copy goes with it (2026-11-24, pruning)
     shutil.rmtree(_dir(bid))
     return {"saved": str(real), "changes": len(m["log"])}
 
@@ -122,5 +123,6 @@ def discard(bid: str, real: Path) -> dict:
             shutil.copyfile(snap, rp)
         elif rp.exists():
             rp.unlink()
+    drop_parsed(working(bid, real))
     shutil.rmtree(d)
     return {"discarded": len(m["log"])}
