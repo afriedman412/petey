@@ -2,7 +2,7 @@
 
 Decided with Andrew in the 2026-11-24 chat (session 5d09b9ee). Combs are now split into their boxes and grouped, so
 a comb's value is only right if its boxes are found **and** grouped. Grouping has to be in the key, in the scores and,
-if the numbers say so, in training. This plan says in what order. Nothing here is built yet.
+in training (decided 2026-11-24). This plan says in what order. Nothing here is built yet.
 
 ## Where things stand (2026-11-24)
 
@@ -30,7 +30,8 @@ if the numbers say so, in training. This plan says in what order. Nothing here i
    counted kinds as now). Other text groups (a name or address written in parts on a line) stay out: their coverage
    is still uneven. Rebuild by side on split v4 (`update-key`); report what changed per side.
 3. **Score grouping beside the boxes.**
-   - Grouping B-cubed and exact groups, reported for choice groups and text groups apart.
+   - Grouping B-cubed and exact groups for **text groups only** (Andrew, 2026-11-24: choice groups are "a different
+     type of logic"; they stay out of grouping).
    - A new **answers found** figure: an answer counts once; a grouped comb is found only when all its boxes are found
      and grouped together, a single field when its box is found. This is the number closest to extraction.
    - Box F1 stays as it is, but the key now has the boxes, so every earlier prediction (ours, FFDNet, Gemini, GPT)
@@ -39,13 +40,26 @@ if the numbers say so, in training. This plan says in what order. Nothing here i
    (manual-only build f3b20fb1 and the bulk + manual run), with the new key: grouping by the 11-20 rules, rules + Jev,
    and the 11-19 pair model. Comb boxes are neighbours of one size, so this may already be high for text groups.
    That is the baseline, by kind and by group size.
-5. **Train grouping only if the baseline falls short**, manual-only (bulk pages have no groups), one change at a time:
+5. **Train grouping**, manual-only (bulk pages have no groups). Andrew, 2026-11-24: grouping goes into the next full
+   train (manual-only, three classes, `speckle_noise`, kept and stopped by answers found), with the step 4 baseline
+   to beat:
    - a **group outline class** in the same detector: the outline of each group drawn as one more box; a box belongs
      to the outline it sits in. Cheapest, no new model; fits combs (their boxes are always together).
    - or a **pair judge** on wider candidates (10 nearest within 400 pt, where the 11-20 ceiling was 99.2), average
      linkage, its cut picked on val.
-6. **Validation.** Cut picked on val, reported on test, as now. Box F1, grouping (choice, text) and answers found side
-   by side, by domain. Then the official k = 7 k-fold (manual-only, test side as fold 0) on the recipe that wins.
+   - **In parallel, on another box (Andrew, 2026-11-24): a grouping model that sees a page with its fields
+     ungrouped and makes the groups.** Start from the 11-19 ResNet-18 pair classifier (trained on train-side key
+     groups, level with Jev: 61.5 vs 62.3; `RESULTS_LOCAL_JEV_2026-11-19.md`), retrained on the new key's text groups
+     (combs; dates, phones, IDs in boxes; choice groups out), candidates the 10 nearest fields within 400 pt, pairs
+     joined by linkage, cut on val. Trained on the key's own fields; scored on the key's fields (grouping alone) and
+     on the detector's fields (end to end), beside the detector's own grouping and Jev. Runs remote (Andrew: "so I
+     can close the laptop") on a fast GPU box, the quickest run sensible (Andrew: "for training, we can go turbo";
+     laptop-class hardware only for the "does it run locally" timing afterwards, e.g. the stopped `petey-laptop-sim`
+     T4 of 11-19); data from S3 or another box, never from the Mac; the box stops itself when done. Start with the pair classifier (cheap, ready); a whole-page model (all of a page's fields at once:
+     positions plus a crop of each) only if the pair model's misses are big groups or context.
+6. **Validation.** Answers found decides which checkpoint is kept and when a run stops (Andrew: a false positive
+   matters little as long as every right field is found; recall and precision reported beside it). Cut picked on
+   val, reported on test, as now. Answers found, box F1 and text grouping side by side, by domain. Then the official k = 7 k-fold (manual-only, test side as fold 0) on the recipe that wins.
 
 ## What this changes elsewhere
 
@@ -56,8 +70,13 @@ if the numbers say so, in training. This plan says in what order. Nothing here i
 - The key's `counts` flags (`split_types.py`) decide which text groups are scored; step 2 changes what the key takes,
   not the flags of names and addresses.
 
+## Before the key rebuild: dates written in text
+
+Date groups written into a sentence (notary "this ___ day of ___, 20__"; Andrew: "anywhere where the date is
+expressed in text") lose their group; each blank stays its own field. Found: 106 groups on 77 forms (a whole word
+between the parts that is not a date label or format letter); checked on the sweep page (`dates_1_text`) first.
+
 ## Open
 
-- Whether "answers found" becomes the headline in place of box F1 (Andrew's call once both exist).
 - Bulk: publisher comb widgets could give groups mechanically (one widget split by its cell count), but bulk is a
   sweetener for later (Andrew, 11-24); not in this plan.
