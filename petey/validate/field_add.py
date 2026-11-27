@@ -889,7 +889,8 @@ PAGE_LINE_MIN_W = 18.0          # pt: a shorter ink run is no line (finder_addon
 PAGE_LINE_SLOPE = 0.05          # the steepest a line may run (1 in 20): a scanned or hand-set rule is often off level
 
 
-def page_line_band(blank: Path, page: int, x: float, y: float) -> Optional[list[float]]:
+def page_line_band(blank: Path, page: int, x: float, y: float,
+                   min_w: float = PAGE_LINE_MIN_W) -> Optional[list[float]]:
     """Option-click's line read off the page image when the underline finder has none there (2026-11-18: "option-click
     is supposed to make a box on any line"; 54 of 156 lines on 12 queue pages got "nothing here": box edges, which the
     finder does not read as strokes, lines with under 6 pt above them, a word on the line). The first horizontal printed
@@ -900,7 +901,11 @@ def page_line_band(blank: Path, page: int, x: float, y: float) -> Optional[list[
 
     A slanted line (2026-11-18, bm__mu_4956234a6466 p4 under 4_1: 3 pt off level over 378 pt; one pixel row held 49 pt of
     it a click) is followed as it drifts, a row up or down at a time, up to `PAGE_LINE_SLOPE`; the band sits on its
-    highest point, so the box never crosses it."""
+    highest point, so the box never crosses it.
+
+    `min_w`: the shortest ink run taken for a line (the review page's "align fields" reads lines down to a few points,
+    Andrew 2026-11-27: "tiny fields ... are fine if that's actually what's there", dense__dw_003c2045b65e p2 field 100 on
+    a 15 pt "___"); Option-click keeps `PAGE_LINE_MIN_W`."""
     import cv2
     import numpy as np
     z = ENCLOSE_ZOOM
@@ -939,7 +944,7 @@ def page_line_band(blank: Path, page: int, x: float, y: float) -> Optional[list[
         a, b = pts[0][1], pts[-1][1]
         rows = [q for q, _ in pts]
         solid = np.mean([raw[max(q - 1, 0):q + 2, c].any() for q, c in pts]) * len(pts) / (b - a + 1)
-        if (b - a) / z >= PAGE_LINE_MIN_W and solid >= 0.85 \
+        if (b - a) / z >= min_w and solid >= 0.85 \
                 and (max(rows) - min(rows)) <= PAGE_LINE_SLOPE * (b - a) + 2:     # a rule, not a row of text
             path = pts
             break
