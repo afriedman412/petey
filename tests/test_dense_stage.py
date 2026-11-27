@@ -57,7 +57,7 @@ def test_stages_every_shortlisted_form_but_other(tmp_path, monkeypatch):
     assert ids == ["dense__dw_aaaaaaaaaaaa", "dense__dw_bbbbbbbbbbbb", "dense__dw_dddddddddddd"]
     # fillable forms get their own fields as boxes; the flat one goes to the light path
     assert dict(calls) == {"dw_aaaaaaaaaaaa": True, "dw_bbbbbbbbbbbb": False, "dw_dddddddddddd": True}
-    bp = yaml.safe_load((tmp_path / "blueprints" / "dense__dw_dddddddddddd.bpt").read_text())
+    bp = yaml.load((tmp_path / "blueprints" / "dense__dw_dddddddddddd.bpt").read_text(), Loader=yaml.CSafeLoader)
     assert bp["source_pdf"] == "dense_sweep/dw_dddddddddddd.pdf"
     assert bp["x_petey_source"]["url_id"] == "987" and bp["x_petey_source"]["kind"] == "fillable"
     assert (tmp_path / "source_pdfs" / "dense_sweep" / "dw_bbbbbbbbbbbb.pdf").exists()
