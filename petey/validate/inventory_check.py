@@ -257,7 +257,7 @@ def main() -> int:
     ap.add_argument("--all", action="store_true", help="print every row")
     args = ap.parse_args()
     bpt_path = args.bpt or BLUEPRINTS / f"{args.form}.bpt"
-    bpt = yaml.load(bpt_path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    bpt = yaml.load(bpt_path.read_text(encoding="utf-8"), Loader=yaml.CSafeLoader)
     blank = resolve_blank(bpt)
     cmap = classify_form(blank, cache_only=True)
     if cmap is None:

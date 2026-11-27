@@ -28,7 +28,7 @@ from petey.paths import BLUEPRINTS, RUNS
 from petey.synth.boxes import match_rect
 from petey.synth.classify import CLASS_FAMILY, SEMANTIC_TO_CLASS, classify_form
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 _TYPE_CLASS = {"date": "date", "number": "money", "integer": "count", "boolean": "option",
                "category": "option", "multi_category": "option"}

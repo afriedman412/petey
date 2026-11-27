@@ -20,7 +20,7 @@ import yaml
 from petey.paths import RUNS
 from petey.validate import form_run, page_check
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def fix(path, dry: bool) -> int:

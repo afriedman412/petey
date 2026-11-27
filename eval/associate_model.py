@@ -25,7 +25,7 @@ from petey.paths import RUNS
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from petey.validate.associate import KINDS, _box  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 MODEL = "claude-opus-5"
 SYSTEM = """You organize the fields of a fillable form into associations.

@@ -30,7 +30,7 @@ import numpy as np
 import pymupdf
 import yaml
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 OLLAMA = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 PROMPT = (

@@ -59,7 +59,7 @@ from petey.validate import method_delta
 from petey.validate import provenance
 from petey.validate.retype import describe_blueprint, resolve_blank, retype_blueprint
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 # detector reason -> taxonomy classes it can be (the class that applies is a
 # per-field question; the loop reports the reason and the candidates)

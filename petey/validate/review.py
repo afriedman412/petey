@@ -53,7 +53,7 @@ from petey.synth.local import widget_limits
 from petey.validate import method_delta
 from petey.validate.retype import resolve_blank
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 DEFAULT_MODEL = model_for("reviewer")
 PRICES = {  # $ per million tokens, input / output (list price, 2026-06)

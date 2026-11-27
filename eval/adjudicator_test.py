@@ -27,7 +27,7 @@ from petey.validate import adjudicate  # noqa: E402
 from petey.validate.field_chain import chain_for_run  # noqa: E402
 from petey.validate.retype import resolve_blank  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 EVAL = RUNS / "judge_eval"
 

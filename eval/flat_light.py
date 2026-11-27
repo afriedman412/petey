@@ -60,7 +60,7 @@ from petey.validate import page_check as pc  # noqa: E402
 from petey.validate.jev_is_field import CRITERIA, PER_REQUEST, QUESTION  # noqa: E402
 from petey.validate.jev_page import LIMITS, MODEL, PRICE, _key, ask_split, image_ref  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 KEEP = 0.6           # Jev's is-it-a-field score kept (2026-10-15, non-IRS set: 96% of real boxes, 34% of false)
 BOX_CACHE = None     # a scratch finder cache when a finder_experiment patch is on (`--patch`), so the library's

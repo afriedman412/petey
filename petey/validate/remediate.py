@@ -67,7 +67,7 @@ from petey.validate.defect_taxonomy import BY_NAME
 
 from petey.paths import BLUEPRINTS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "source_pdfs"

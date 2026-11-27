@@ -65,7 +65,7 @@ from petey.validate.shape_agree import index_by_path, normalize_value  # noqa: E
 
 from petey.paths import REPO, RUNS, BLUEPRINTS, SOURCE_PDFS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent

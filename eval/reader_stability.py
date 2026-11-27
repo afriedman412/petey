@@ -42,7 +42,7 @@ from petey.validate.correct import field_paths, norm  # noqa: E402
 from petey.validate.review import PRICES  # noqa: E402
 from petey.validate.score import score  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 IMAGE_FORMS = {"vba21526ez", "ma1", "va760"}   # filled values missing from the text layer
 SETS_DIR = RUNS / "_gen_cache" / "sets"

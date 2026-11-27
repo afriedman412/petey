@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from belongs_to_fixture import BEFORE  # noqa: E402
 from triage_score import page_verdicts  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 GROUP_FLAGS = ("should_group", "options")
 CHECKS = ("checkbox", "radiobutton")

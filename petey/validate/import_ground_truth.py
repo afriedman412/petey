@@ -27,7 +27,7 @@ import yaml
 
 from petey.paths import BLUEPRINTS, RUNS, SOURCE_PDFS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 DEFAULT_MODEL = "claude-sonnet-4-6"
 

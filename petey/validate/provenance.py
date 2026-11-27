@@ -30,7 +30,7 @@ from petey.paths import RUNS
 from petey.synth import classify
 from petey.synth.boxes import FINDER_VERSION, finder_stamp
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 CLASSIFIER_MODEL = classify.MODEL
 CLASSIFIER_PROMPT = classify.PROMPT_VERSION

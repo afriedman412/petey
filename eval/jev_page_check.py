@@ -38,7 +38,7 @@ from petey.validate.jev_page import (FITS, LIMITS, MODEL, PER_REQUEST as PER_REQ
                                      ask_split, image_ref, states)
 from petey.validate.retype import resolve_blank  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 PER_REQUEST = 60               # image only: fields per request
 PER_REQUEST_CROP = 5           # with a crop per question (12 went over the 64k-token request limit)

@@ -52,7 +52,7 @@ from petey_dataset import split_types
 from petey_dataset import load as _load, sha as _sha, blueprint_paths, page_sizes, working_path
 from petey.validate.retype import resolve_blank
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 OUT = RUNS / "group_review"
 DPI = 144                    # option boxes are 8-10 pt; the hand review's 110 dpi makes them 12 px targets

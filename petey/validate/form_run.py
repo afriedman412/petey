@@ -46,7 +46,7 @@ from petey.models import model_for, overrides
 from petey.paths import BLUEPRINTS, RUNS
 from petey.validate import field_ids, page_check
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 E = RUNS / "judge_eval"
 WORK, RECORDS = E / "work", E / "form_runs"

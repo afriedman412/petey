@@ -5,7 +5,7 @@ import yaml, pymupdf, os, glob, collections, numpy as np, re, json, sys
 import onnxruntime as ort
 from petey.label import retrieve
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 class CpuEmbedder(retrieve.Embedder):
     def __init__(self):

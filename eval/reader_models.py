@@ -25,7 +25,7 @@ from petey.validate import method_delta
 from petey.validate.review import PRICES
 from petey.validate.score import score
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 IMAGE_FORMS = {"vba21526ez", "ma1", "va760"}   # filled values missing from the text layer
 

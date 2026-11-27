@@ -1,5 +1,7 @@
 """Blueprints are read with libyaml (Andrew, 2026-11-19: the fast parser everywhere). The pure-Python parser took
-101 s over the 301 blueprints, libyaml 20 s; both build the same data."""
+101 s over the 301 blueprints, libyaml 20 s; both build the same data. No fallback to it either (2026-11-27: "it
+shouldn't run"): `yaml.CSafeLoader` directly, so a missing libyaml fails at the first read instead of running slow.
+petey-dataset and petey-review have the same check."""
 import re
 import subprocess
 from pathlib import Path
@@ -9,7 +11,9 @@ import yaml
 from petey.extract import load_blueprint
 
 REPO = Path(__file__).resolve().parents[1]
-SLOW = re.compile(r"yaml\.safe_load(_all)?\(")
+# the pure-Python parser called, passed as the loader, or kept as a fallback for a missing libyaml
+SLOW = re.compile(r"yaml\.(safe_load|safe_load_all|full_load|unsafe_load|load_all)\(|yaml\.(SafeLoader|FullLoader|Loader|"
+                  r"UnsafeLoader|BaseLoader)\b")
 
 BPT = """\
 form_id: sample
@@ -47,4 +51,4 @@ def test_no_slow_parser_left():
     files = subprocess.run(["git", "ls-files", "*.py"], cwd=REPO, capture_output=True, text=True, check=True).stdout.split()
     slow = [f for f in files if f != "tests/test_yaml_loader.py"
             and SLOW.search((REPO / f).read_text(encoding="utf-8", errors="replace"))]
-    assert not slow, f"use yaml.load(..., Loader=_LOADER) with libyaml: {slow}"
+    assert not slow, f"use yaml.load(..., Loader=yaml.CSafeLoader): {slow}"

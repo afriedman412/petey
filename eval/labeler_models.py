@@ -26,7 +26,7 @@ from petey.paths import BLUEPRINTS, RUNS
 from eval.generator_models import PRICES, reader_on_filled
 from petey.validate.test_forms import TEST_FORMS, forms
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 OUT = RUNS / "labelmodels"
 IMAGE_FORMS = {"ma1", "va760"} | {f.stem for f in TEST_FORMS if f.reader == "judge:image"}

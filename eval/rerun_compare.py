@@ -26,7 +26,7 @@ from petey.paths import BLUEPRINTS, RUNS
 from petey.validate import page_check
 
 EVAL = RUNS / "judge_eval"
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def _load(p: Path) -> dict:

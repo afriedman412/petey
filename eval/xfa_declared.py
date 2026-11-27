@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def _by_path(bp: dict) -> dict[str, tuple[str, dict]]:

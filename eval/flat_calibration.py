@@ -53,7 +53,7 @@ from petey.validate.test_forms import by_stem, forms  # noqa: E402
 sys.path.insert(0, str(REPO / "eval"))
 from finder_vs_widgets import classify_match, widget_rects  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 OUT = RUNS / "flat_calibration"
 FLAT_COPIES = SOURCE_PDFS / "_flat_calibration"

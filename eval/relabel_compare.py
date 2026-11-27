@@ -30,7 +30,7 @@ PRICE = {"claude-sonnet-4-6": (3.0, 15.0), "claude-sonnet-5": (2.0, 10.0),
 
 from petey.validate.test_forms import forms as _test_forms
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 FORMS = [f.stem for f in _test_forms("full")]
 COMMITTED_JSON = {  # committed side run outside runs/relabel (last iteration is the baseline)

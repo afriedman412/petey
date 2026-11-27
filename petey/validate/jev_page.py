@@ -36,7 +36,7 @@ from petey.validate import witness as W
 from petey.validate.field_chain import _page_lines
 from petey.validate.retype import resolve_blank
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 URL = "https://api.typesafe.ai/v1/systemone"
 MODEL = "jev-1.14.0"           # pinned (an alias moves when a release ships); images need 1.13+

@@ -38,7 +38,7 @@ from petey.paths import BLUEPRINTS, RUNS
 from petey.validate import page_check
 from petey.validate.retype import resolve_blank
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 MODEL = "gemini-3.8-flash"
 OUT = BLUEPRINTS                     # one blueprint folder since 2026-11-22; a judge-eval run is je__<form>

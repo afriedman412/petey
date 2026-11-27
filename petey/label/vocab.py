@@ -25,7 +25,7 @@ import yaml
 
 from petey.paths import BLUEPRINTS, SENSIBLE_DIR
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 _TRAILING_COMMA_RE = re.compile(r",(\s*[}\]])")
 

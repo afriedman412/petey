@@ -22,7 +22,7 @@ import yaml
 from petey.validate import draft, page_check as pc
 import petey_dataset as D
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def earlier_verdicts(p, bp: dict) -> dict[str, dict]:

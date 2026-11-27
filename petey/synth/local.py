@@ -38,7 +38,7 @@ import yaml
 from petey.locate.acroform import _unescape_pdf_name
 from petey.semantic_types import REGISTRY
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 # ----------------------------------------------------------- regex sampler
 

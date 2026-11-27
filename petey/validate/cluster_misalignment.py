@@ -56,7 +56,7 @@ from petey.validate.shape_agree import (
 
 from petey.paths import RUNS, BLUEPRINTS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 HERE = Path(__file__).resolve().parent
 

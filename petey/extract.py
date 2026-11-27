@@ -45,7 +45,7 @@ from typing import Any, Optional
 import pymupdf
 import yaml
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 try:
     import tesserocr

@@ -25,7 +25,7 @@ from simple_names_bench import subject_class  # noqa: E402
 from petey.paths import RUNS  # noqa: E402
 import petey_dataset as D  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def _key(w: dict):

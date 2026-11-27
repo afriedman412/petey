@@ -34,7 +34,7 @@ import yaml
 from petey.models import model_for
 from petey.paths import RUNS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 DEFAULT_MODEL = model_for("reader")
 CACHE = RUNS / "_petey_cache"

@@ -52,7 +52,7 @@ import yaml
 import petey_dataset
 from petey.paths import CANONICAL_LOOKUPS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 DEFAULT_OUT = CANONICAL_LOOKUPS
 DEFAULT_MODEL = "claude-sonnet-4-6"

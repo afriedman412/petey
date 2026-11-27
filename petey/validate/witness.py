@@ -83,7 +83,7 @@ from petey.validate.retype import resolve_blank
 
 TIERS = ("contested", "unknown", "single", "settled")     # review order
 STRUCTURE_AGAINST = {"option_group_mismatch", "merged_box", "split_box", "tie"}
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def _load(p: Path) -> dict:

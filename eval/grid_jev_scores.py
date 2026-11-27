@@ -13,7 +13,7 @@ from petey.validate import grid_check as gc, grid_naming as G
 import petey_dataset as D
 from petey.validate.jev_page import PRICE
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def main() -> int:

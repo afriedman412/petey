@@ -67,7 +67,7 @@ import yaml
 
 from petey.paths import RUNS, BLUEPRINTS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 HERE = Path(__file__).resolve().parent
 

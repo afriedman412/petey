@@ -49,7 +49,7 @@ from petey.validate.correct import (_ABBREV, _STOP, _SUFFIX_WORDS, _tokens,
 
 from petey.paths import BLUEPRINTS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 _ORDINAL_BOUNDARY = re.compile(
     r"(?<=[A-Za-z])(?=[0-9])|(?<=[0-9])(?=[A-Za-z])")

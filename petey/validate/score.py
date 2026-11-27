@@ -61,7 +61,7 @@ import yaml
 
 from petey.synth.boxes import widget_key
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 REACHED_PATHS = {"acroform", "text_clip", "ocr", "acroform_empty", "ink", "empty"}   # empty: the rect was reached, nothing in it (2026-10-19)
 

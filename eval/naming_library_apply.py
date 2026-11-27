@@ -29,7 +29,7 @@ from petey import naming  # noqa: E402
 from petey.paths import RUNS  # noqa: E402
 from petey.validate import draft  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 OUT = RUNS / "naming_2026-10-24"
 BEFORE = OUT / "before"

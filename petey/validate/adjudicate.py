@@ -45,7 +45,7 @@ import yaml
 from petey.models import model_for
 from petey.validate.name_caption import tokens
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 MODEL = model_for("adjudicator")
 PRICES = {  # $ per million tokens, input / output (list price, 2026-06); same table as review.py

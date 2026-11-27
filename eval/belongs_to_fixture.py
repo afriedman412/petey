@@ -33,7 +33,7 @@ import yaml
 from petey.paths import REPO, RUNS
 from petey.validate import witness
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 TEXT_WITNESSES = ("publisher", "page", "classifier")
 

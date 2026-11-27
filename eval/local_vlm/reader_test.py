@@ -46,7 +46,7 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     for i, run in enumerate(args.runs.split(",")):
         case = RUNS / run / "case_001_intact"
-        bpt = yaml.load((RUNS / run / "blueprint.bpt").read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        bpt = yaml.load((RUNS / run / "blueprint.bpt").read_text(), Loader=yaml.CSafeLoader)
         sonnet = graded(bpt, case, json.loads((case / "extract_judge:pymupdf.json").read_text()))
         t0 = time.time()
         try:

@@ -36,7 +36,7 @@ from petey.locate.acroform import enumerate_widgets
 from petey.paths import BLUEPRINTS
 from petey.validate.retype import resolve_blank
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def expand_blueprint(bp: dict, blank: Path) -> collections.Counter:

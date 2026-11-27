@@ -17,7 +17,7 @@ import yaml
 from petey.paths import BLUEPRINTS, RUNS
 from petey.validate.name_caption import tokens
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def _key(spec: dict) -> str:

@@ -25,7 +25,7 @@ import yaml
 from petey.paths import RUNS
 from petey.validate import page_check
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 ROOT = Path(__file__).resolve().parents[1]
 KNOWN = ROOT / "eval" / "page_check_known.json"

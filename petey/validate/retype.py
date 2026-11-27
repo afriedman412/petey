@@ -38,7 +38,7 @@ from petey.synth.local import widget_limits
 from petey.label import xfa as xfa_mod
 from petey.label.auto_label import _description_from_tooltip
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 PART_TYPES = {"date_month", "date_day", "date_year", "id_part"}
 NARROW_PT = 28.0

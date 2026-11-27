@@ -25,7 +25,7 @@ from petey.paths import BLUEPRINTS, RUNS
 from petey.validate import name_type
 from petey.validate.retype import resolve_blank
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def sweep(bpt: Path) -> list[dict]:

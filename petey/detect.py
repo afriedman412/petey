@@ -47,7 +47,7 @@ MIN_GRAMS = 40          # a blank with fewer line trigrams has too little text f
 WIDGET_BAR = 0.9        # share of a blueprint's widget paths among the PDF's field names
 TIE = 0.02              # scores this close are the same form (duplicate blueprints)
 WORD = re.compile(r"[a-z]{3,}")
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)     # libyaml: the index reads every blueprint
+_LOADER = yaml.CSafeLoader     # libyaml: the index reads every blueprint
 
 
 def _trigrams(doc: pymupdf.Document) -> set[str]:

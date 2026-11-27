@@ -38,7 +38,7 @@ from petey.synth.boxes import match_rect, parse_rect_key  # noqa: E402
 from petey.validate import method_delta, review  # noqa: E402
 from petey.validate.name_caption import tokens  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 EVAL = Path("runs/judge_eval")
 FORMAT = {"numeric", "substring", "date_format", "punctuation", "boolean"}

@@ -28,7 +28,7 @@ import yaml
 
 from petey.paths import REPO, RUNS, BLUEPRINTS, SOURCE_PDFS
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent

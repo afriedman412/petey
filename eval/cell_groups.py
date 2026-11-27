@@ -38,7 +38,7 @@ from belongs_to_fixture import BEFORE  # noqa: E402
 
 from petey.validate.retype import resolve_blank  # noqa: E402
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 ROW_GAP = 220          # pt between boxes on one row
 STACK_GAP = 30         # pt between stacked boxes

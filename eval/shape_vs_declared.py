@@ -20,7 +20,7 @@ import yaml
 from petey.paths import RUNS
 from petey.validate.score import _normalize_ground_truth, shape_mismatch
 
-_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_LOADER = yaml.CSafeLoader
 
 
 def latest_runs(forms: list[str] | None) -> dict[str, Path]:
