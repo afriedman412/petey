@@ -70,3 +70,10 @@ def test_a_steep_line_is_no_line_to_write_on(tmp_path):
     p = tmp_path / "steep.pdf"
     doc.save(p)
     assert page_line_band(p, 1, 200, 228) is None
+
+
+def test_a_click_off_the_page_finds_no_line(tmp_path):
+    """2026-11-26: a field whose middle sat below the page's bottom (the align-fields trial) crashed the reader with an
+    empty image; off the page there is simply no line."""
+    p = _page(tmp_path)
+    assert page_line_band(p, 1, 250, 820) is None and page_line_band(p, 1, 250, -40) is None

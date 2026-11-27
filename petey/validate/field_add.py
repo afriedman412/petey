@@ -908,6 +908,8 @@ def page_line_band(blank: Path, page: int, x: float, y: float) -> Optional[list[
     try:
         pg = doc[page - 1]
         clip = pymupdf.Rect(0, y - PAGE_LINE_BAND - 4, pg.rect.width, y + PAGE_LINE_BELOW + 2) & pg.rect
+        if clip.is_empty or clip.height < 1:        # a click (or a field's middle) off the page: no line there
+            return None
         pix = pg.get_pixmap(matrix=pymupdf.Matrix(z, z), clip=clip, colorspace=pymupdf.csGRAY)
         words = [w[:4] for w in pg.get_text("words") if "___" not in w[4]]
     finally:
