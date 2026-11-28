@@ -82,3 +82,40 @@ between the parts that is not a date label or format letter); checked on the swe
 
 - Bulk: publisher comb widgets could give groups mechanically (one widget split by its cell count), but bulk is a
   sweetener for later (Andrew, 11-24); not in this plan.
+
+## Done (2026-11-24 evening, session cef0b907)
+
+- **Step 3, the scores:** the scorer reports **grouped (text)** (B-cubed, exact groups, by group size) over the
+  key's text boxes found as boxes, apart from option groups (`petey_dataset/benchmark/score.py`). Answers found is
+  the scorer's existing **fields found** now that the key holds every comb group (handoff 11-24).
+- **Step 5, the data:** the dataset build takes `--classes 4` (a text group's outline drawn as a fourth COCO class)
+  and writes each page's text groups into the label rows (petey-dataset `97ce9f4b`). Built at commit `ec2d9dac` at
+  home (9.4 min; key matched page for page; 3,004 outlines on the train side) and on `petey-train` from the same
+  commit (the box's own copy; compared by checksum).
+- **Step 5, the detector run:** `petey-train` resized to a g6e.2xlarge (L40S; Andrew: "for training, we can go
+  turbo"), `AUG=speckle_noise EPOCHS=30 NQ=500 SCORE=1 train_build.sh 1 ours <build> 4`: manual only, 1120 px, the
+  box cap raised to 500 slots (the COCO start weights tiled, `train.py tiled_weights`), rfdetr's mAP stopping off,
+  each pass's EMA weights scored on the val side with our scorer in the background from pass 6 (`--score-val`,
+  patience 5), the best pass kept as `checkpoint_best_ours.pth` and predicted on val + test with its outlines
+  (`rfdetr_build_ours4c_s1_all`). Home: `runs/grouping_2026-11-24/watch_detector.sh` pulls and scores
+  (`grouping_eval.py`: cut on val, groups from the outlines, test once, with and without the outlines).
+- **Step 5, the pair model:** `petey-probe` (A10G) gets the build from `petey-train` over the private network
+  (`launch_pairs.sh`), then `pair_box.sh`: crops of every text box against its 10 nearest within 400 pt
+  (`pairs_text.py`; label = one key text group; all positives, hard negatives among the 3 nearest, the rest sampled
+  at 0.3), the 11-19 ResNet-18 trainer unchanged (8 passes, a tenth of the form groups held out), then pair
+  probabilities over the val and test sides on the key's own fields (`group_pairs.py`). Home: `pair_eval.py` joins
+  them (union-find or average linkage, cut picked on val by fields found) and scores. End to end (the detector's
+  fields) comes after the detector run.
+- **Rules:** the comb rule, dates in sentences and text-only grouping written into `DATASET_RULES.md`.
+- Cleanup (Andrew): petey-train's old data copies and pulled run outputs removed (118 -> 78 GB used).
+
+## Outcome (2026-11-25)
+
+Step 5 ran as two runs plus two more Andrew asked for overnight; `RESULTS_GROUPING_2026-11-24.md` has every number.
+The outline-class detector: test answers found 90.5 (its outlines worth 4 points), four held-out sides 88.8 to 94.4.
+The pair model groups better than the outlines (91.6 end to end). The words fed into the detector (the fused model,
+built after a literature search, `LIT_TEXT_FUSED_DETECTION_2026-11-25.md`) fixed the one systematic weakness,
+signatures (45.8 to 73.3 F1), at no cost elsewhere. **The pipeline to carry forward: fused model + pair model, 91.5
+answers found, 73.2 printed, all offline.** Step 6 (validation): the k = 7 round on the winning recipe is Andrew's
+call, with the fold stratification of `PLAN_FOLD_STRATIFICATION_2026-11-25.md` beside the box-balanced folds.
+

@@ -165,7 +165,7 @@ empty space. Open: je__opm_sf_2809 and wild__wg_10ba6030b6f8 look like the same 
 so counted twice: archive or ignore one if it is the same edition. The next key gap check should draw from every side
 (the k-fold's out-of-fold predictions), not the test side alone.
 
-## Retrain the signature judge with initials (2026-11-23, Andrew: "add re-training the signature detector with intials to the TO DO")
+## Retrain the signature judge with initials (2026-11-23, Andrew: "add re-training the signature detector with intials to the TO DO") - 2026-11-25: the fused model types signatures at 73 F1 on its own (judge + Jev on its boxes untested; on the no-words model's boxes 82), so the judge may become optional; see RESULTS_GROUPING
 
 The signature judge (`runs/signature_judge_2026-11-11/`, a logistic regression on the printed words around a box) was
 trained on signatures only (initials labelled "not", Andrew 2026-11-11), but since 11-21 printed means signatures and
@@ -174,7 +174,7 @@ validated scraped forms on val / test), 15 of the 41 printed fields it missed ar
 printed (the labels: the 11-21 initials marks plus the signatures it already uses), cut on val as before; then the bulk
 pass can type initials too, and Jev's question widened to "signature or initials" to match.
 
-## Pick checkpoints and stop training by our own score (2026-11-23, Andrew: "add it to the TODO")
+## Pick checkpoints and stop training by our own score (2026-11-23, Andrew: "add it to the TODO") - DONE 2026-11-24 (`train.py --score-val`: each pass's EMA weights scored on val with our scorer in the background, kept and stopped by answers found; used by every run since)
 
 RF-DETR keeps the checkpoint with the best mAP (`checkpoint_best_total.pth`) and stops early on mAP; its logged val F1
 is its own (box for box at IoU 0.5 against the training labels, at the best of 101 cuts found on the same pages). We
@@ -195,7 +195,42 @@ only if open lines stay a large miss bucket.
 - **Remove the one-off permission rules** in `petey-2/.claude/settings.local.json` (the IAM role `petey-train-pdfs-read`
   is made and attached to `petey-train`; the rules were only for making it).
 
-## The detector's 300-box cap (2026-11-14, Andrew: "this places a limitation on the functionality"; "put this on the TO DO")
+## Publisher labels: the duplicates left in place (2026-11-25, Andrew: "we validated our t/t split with our own leakage metrics, so I'm ok with leaving the problematic duplicate publishers where they are for now. put a note in TO DO for when we cross our ts and dot our is")
+
+The same-words merge (petey-dataset `petey_dataset/publisher.py` `same_words`, re-applied with
+`scripts/publishers.py remerge`; 22 forms' publishers changed, sides untouched) left these alone. Settle them when
+the split is next tidied:
+
+- **One publisher on two sides, merge skipped:** "georgia superior court"
+  ([bm__sd_7024938](http://localhost:5005/#review/bm__sd_7024938), test) and "georgia superior courts"
+  ([bulk__wg_2d3632911b56](http://localhost:5005/#review/bulk__wg_2d3632911b56), train). The merge rule skips any merge
+  that would straddle sides; settling it means moving one form.
+- **The federal courts are probably one publisher** (the Administrative Office of the U.S. Courts, uscourts.gov), read
+  under four names, all on the test side: "bankruptcy courts" 17 forms, "administrative office of the us courts" 6
+  ([lib__ao040a](http://localhost:5005/#review/lib__ao040a)), "district court" 6
+  ([lib__ao035](http://localhost:5005/#review/lib__ao035)), "courts" 3
+  ([je__uscourts_b_106g](http://localhost:5005/#review/je__uscourts_b_106g)). Safe for the split; matters for the
+  publisher cap in scoring (32 forms counted as four publishers). "tax court" (2, test) is a separate court.
+- **Same publisher, different issuer kind or place recorded**, so the rules keep them apart: "maryland national capital
+  park and planning commission" ([bm__sd_3107495](http://localhost:5005/#review/bm__sd_3107495)) and the same with
+  "maryland" at the end ([bm__sd_3102370](http://localhost:5005/#review/bm__sd_3102370)), both val; "north carolina
+  university of north carolina" ([bm__sd_3709252](http://localhost:5005/#review/bm__sd_3709252)); outside the key,
+  "canada nav canada", "florida st lucie county" / "st lucie county florida", "arizona university of arizona" and a few
+  more.
+- **Rejected, for the record:** merging an organization into a longer name that starts with it joined separate
+  companies (the Blue Cross Blue Shield plans, the Delta Dental companies, Indiana University and Indiana University of
+  Pennsylvania); not built.
+
+## Leakage: LTSim the gold standard, not SSCD (2026-11-24, Andrew: "add to the TO DO to make LTSim the gold standard for leakage, not SSCD")
+
+The split's leakage check (`petey-dataset/scripts/leakage.py`, run by `update_key.py`) reads three measures: wording,
+SSCD (page image) and LTSim (field layout). Make LTSim the deciding one. To settle first: balanced or unbalanced
+LTSim (the 11-23 experiment, `runs/leakage/ltsim_experiment_2026-11-23/report.md`: unbalanced catches added / removed
+sections, both blind to shifted / shrunk layouts, neither sees publisher), its bar on known copies, and where it runs
+(every val / test page against every training page takes long on the Mac; 2.7 min on a c7a.16xlarge on 11-23).
+LTSim reads the field boxes, so it is re-run after a relabel even with no new forms (the 2026-11-24 combs: 0 over a bar).
+
+## The detector's 300-box cap (2026-11-14, Andrew: "this places a limitation on the functionality"; "put this on the TO DO") - training side DONE 2026-11-24 (500 slots, `train.py --num-queries`, the start weights tiled); the prediction-time split of crowded pages still open
 
 RF-DETR returns at most 300 boxes a page (`num_queries` / `num_select`), so a page with more fields is never read in
 full, and silently: 6 of 2,747 key pages have over 300 fields (`lib__acord_90_ny` p1 394, `bulk__wg_798542896967` p2
@@ -233,7 +268,29 @@ commit once the dataset build exists, scored on the same test pages):
   1120 89.1 / 88.8, 1344 88.8 / 89.0, 1568 89.1 / 89.6 (val means 87.0 / 87.5 / 88.0). 1568 is maybe +0.5, within rerun
   noise, at twice the training time; 1344 is level. 1568 is about the 144 dpi pages' full height. Box `petey-res` stopped.
 
-## Grouping: left out for now (2026-11-20, Andrew: "let's just leave grouping out for now")
+## Is bulk worth the effort: a series by amount of bulk (2026-11-24, Andrew: "series of runs with different amounts of bulk forms + manual, see if we can decide whether bulk is worth the effort")
+
+Not now. The one matched pair so far: all ~17,300 bulk forms (~36,000 pages, ~990k fields) add about +0.5 on test over
+the 1,445 manual train forms (4,332 pages, 163k fields): about 0.003 points per 100 bulk forms on average, one seed,
+inside rerun noise (seeds 0.3-1.3 apart). One pair can't show the shape: whether a quarter of bulk gets most of the
+gain, or the gain is still climbing.
+
+- **Arms:** the manual train side plus nested slices of bulk forms (each slice inside the next), e.g. 0, ~2,000,
+  ~4,000, ~8,500, all; same recipe, data commit and val cut, scored on the full by-side test; two seeds per arm.
+  Report per bulk form and per bulk field (a bulk form has ~57 fields, a manual form ~113).
+- **Cost:** training time scales with pages (manual only ~2 h, all bulk ~17 h at 15 passes), so the full-recipe series
+  is ~40-50 box-hours. Cheaper: the paint test's 6-pass recipe, which already has the manual + 3,832 bulk forms arm
+  (unpainted, `petey-dataset/runs/training/paint_test_2026-11-23/`); add manual only (~1 h), ~8,500 and all at 6 passes.
+- **The yardstick:** the same curve for manual forms (manual only on nested 180 / 360 / 720 of the 1,445 train forms,
+  two seeds each, ~6 runs of ~2 h, ~$10-15) says what a manual form is worth, so the bulk number has something to be
+  compared against.
+- **The effort side:** bulk's 17 h trains, the bulk build on the box, the signature pass, and carrying each label rule
+  (combs, cells) over to bulk. "Worth it" = gain per bulk form against that, and against the manual yardstick.
+
+## Grouping: back in (2026-11-24; plan `docs/PLAN_GROUPING_2026-11-24.md`; results `RESULTS_GROUPING_2026-11-24.md`: fused model + pair model 91.5 answers found, combs whole 80% vs Gemini 93%). Was: left out for now (2026-11-20, Andrew: "let's just leave grouping out for now")
+
+**2026-11-24:** text groups (combs, dates / phones / IDs in boxes) go into the key, the scores and the next train;
+choice groups stay out of grouping. The notes below are the 11-20 state, about checkbox groups.
 
 Grouping is not counted as a capability for now; groups stay in the key and every score report still shows them.
 Scored since 11-20 by B-cubed (headline), joins (MUC) and exact groups (`petey-dataset/docs/GROUPING_METRICS.md`). On
